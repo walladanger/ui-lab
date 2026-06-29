@@ -67,6 +67,9 @@ those to your markup for best results.
   text/background colour, apply a gradient (two colours + angle), insert a
   **resizable JPEG**, add a filter effect, and insert widgets (panel, switch,
   button, badge, divider, label, progress bar, image, gradient block, icon).
+  While in Individual mode the global tuning sections are **paused** (greyed
+  out) so edits only touch the selected element — switch back to Global to
+  change everything again. Individual edits are undone by Reset / Disable.
 - **Presets** — Default, Clean (flat grey, no glow/gradient), Soft, Terminal,
   Neon, Synthwave.
 - **Blend default ↔ preset** — a crossfade slider that interpolates numbers and
@@ -90,8 +93,10 @@ those to your markup for best results.
   fit (cover / contain / tile), opacity, darken-scrim and blur. The inserted
   background sits behind the app's content surfaces and is removed cleanly on
   Reset / Disable. Customise the link list via `UILAB_CONFIG.assetSites`.
-- **Effects** — hue-rotate, saturate, contrast, brightness, blur, invert,
-  scanlines, noise, vignette, animated accent.
+- **Effects** — hue-rotate, saturate, contrast, brightness, blur, invert, plus
+  scanlines, noise, vignette and animated accent — each with an **intensity
+  slider** so you can mix the effect in at less than 100 % (raising a slider
+  from zero auto-enables that effect).
 - **Special Effects** — neon edges, chromatic aberration, rainbow cycle,
   glitch, CRT screen, film grain, light sweep, pulse glow.
 - **Reset** (back to baseline) · **Disable** (full teardown) · **Copy CSS**

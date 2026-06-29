@@ -59,6 +59,7 @@
     scale: 1, fontFamily: '',
     hueRotate: 0, saturate: 1, contrast: 1, brightness: 1, blur: 0, invert: 0,
     scanlines: false, noise: false, vignette: false, animateAccent: false,
+    scanlinesAmt: 0.4, noiseAmt: 0.15, vignetteAmt: 0.55, animateAccentAmt: 1,
     paletteOn: false, h: 232, s: 30, l: 8,
     accent: '', accent2: '', sidebarW: 248,
     bgImage: '', bgFit: 'cover', bgOpacity: 1, bgScrim: 0, bgBlur: 0,
@@ -230,18 +231,16 @@
   /* ---- overlays (scanlines / noise / vignette) -------------------------- */
   function overlay(id, on, styleText) {
     var el = document.getElementById(id);
-    if (on && !el) {
-      el = document.createElement('div');
-      el.id = id;
+    if (on) {
+      if (!el) { el = document.createElement('div'); el.id = id; document.body.appendChild(el); }
       el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:90000;' + styleText;
-      document.body.appendChild(el);
-    } else if (!on && el) { el.remove(); }
+    } else if (el) { el.remove(); }
   }
   var NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E\")";
   function applyOverlays() {
-    overlay('uilab-scan', S.scanlines, 'background:repeating-linear-gradient(0deg,rgba(0,0,0,0.18) 0px,rgba(0,0,0,0.18) 1px,transparent 1px,transparent 3px);mix-blend-mode:multiply');
-    overlay('uilab-noise', S.noise, 'background-image:' + NOISE + ';opacity:0.06;mix-blend-mode:overlay');
-    overlay('uilab-vig', S.vignette, 'background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,0.55) 100%)');
+    overlay('uilab-scan', S.scanlines, 'background:repeating-linear-gradient(0deg,#000 0px,#000 1px,transparent 1px,transparent 3px);mix-blend-mode:multiply;opacity:' + S.scanlinesAmt);
+    overlay('uilab-noise', S.noise, 'background-image:' + NOISE + ';mix-blend-mode:overlay;opacity:' + S.noiseAmt);
+    overlay('uilab-vig', S.vignette, 'background:radial-gradient(ellipse at center,transparent 55%,#000 100%);opacity:' + S.vignetteAmt);
   }
 
   /* ---- special-effects keyframes (injected once) ------------------------- */
@@ -299,7 +298,8 @@
       var hue = 0;
       accentTimer = setInterval(function () {
         hue = (hue + 2) % 360;
-        var c = 'hsl(' + hue + ',85%,65%)';
+        var sat = Math.round(85 * (S.animateAccentAmt == null ? 1 : S.animateAccentAmt));
+        var c = 'hsl(' + hue + ',' + sat + '%,65%)';
         document.documentElement.style.setProperty('--accent', c);
         document.documentElement.style.setProperty('--accent-bg', c.replace(')', ' / 0.12)').replace('hsl', 'hsl'));
         document.documentElement.style.setProperty('--accent-border', 'hsl(' + hue + ',85%,65% / 0.4)');
@@ -402,6 +402,12 @@
     '.ul-seg{display:flex;background:#1b1d24;border:1px solid #2b2e38;border-radius:8px;padding:2px;gap:2px;margin:0 0 9px}' +
     '.ul-seg button{flex:1;background:none;border:none;color:#9aa0b2;font:inherit;font-size:11px;padding:6px;border-radius:6px;cursor:pointer}' +
     '.ul-seg button.on{background:#2c39b8;color:#fff}' +
+    '.ul-seg button[data-mode="individual"].on{background:#13a85a}' +
+    /* in Individual mode the global tuning sections are disabled */
+    '#uilab-panel.mode-ind .ul-sec{opacity:.32;pointer-events:none;filter:saturate(.35)}' +
+    '#uilab-panel.mode-ind .ul-ind{outline:1px solid rgba(43,255,136,.4);outline-offset:3px;border-radius:6px}' +
+    '.ul-mode-note{font-size:10px;color:#56d18a;margin:0 0 9px;display:none}' +
+    '#uilab-panel.mode-ind .ul-mode-note{display:block}' +
     '.ul-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0 2px}' +
     '.ul-act{background:#1d1f27;border:1px solid #2e313c;color:#c5c9d4;border-radius:7px;padding:7px 6px;font:inherit;font-size:10.5px;cursor:pointer;transition:.13s;display:flex;align-items:center;justify-content:center;gap:5px}' +
     '.ul-act:hover{background:#262934;color:#fff;border-color:#3b4ad0}' +
@@ -437,6 +443,12 @@
     return '<div class="ul-row"><label>' + label + '</label>' +
       '<div class="ul-sw" data-t="' + key + '"></div></div>';
   }
+  // effect row: intensity slider in front of an on/off toggle
+  function fxRow(key, amtKey, label) {
+    return '<div class="ul-row"><label>' + label + '</label>' +
+      '<input type="range" data-k="' + amtKey + '" min="0" max="1" step="0.05" style="flex:1.1">' +
+      '<div class="ul-sw" data-t="' + key + '"></div></div>';
+  }
   function sec(title, rows, collapsed) {
     return '<div class="ul-sec' + (collapsed ? ' col' : '') + '"><h4 data-sec>' + title +
       '<span class="chev" style="margin-left:auto;opacity:.6">▾</span></h4><div class="ul-rows">' + rows + '</div></div>';
@@ -461,6 +473,7 @@
 
       '<div class="ul-seg"><button data-mode="global" class="on">Global</button>' +
       '<button data-mode="individual">Individual</button></div>' +
+      '<div class="ul-mode-note">Individual mode: global controls are paused. Click an element, then edit just that element below. Switch to <b>Global</b> to change everything again.</div>' +
 
       '<div class="ul-sec"><h4 data-sec>Presets<span class="chev" style="margin-left:auto;opacity:.6">▾</span></h4>' +
       '<div class="ul-rows">' +
@@ -529,10 +542,10 @@
         slider('brightness', 'Brightness', 0.5, 1.6, 0.02) +
         slider('blur', 'Blur', 0, 6, 0.2) +
         slider('invert', 'Invert', 0, 1, 0.05) +
-        toggleRow('scanlines', 'Scanlines') +
-        toggleRow('noise', 'Noise') +
-        toggleRow('vignette', 'Vignette') +
-        toggleRow('animateAccent', 'Animate accent'), true) +
+        fxRow('scanlines', 'scanlinesAmt', 'Scanlines') +
+        fxRow('noise', 'noiseAmt', 'Noise') +
+        fxRow('vignette', 'vignetteAmt', 'Vignette') +
+        fxRow('animateAccent', 'animateAccentAmt', 'Animate accent'), true) +
 
       sec('Special Effects',
         toggleRow('neon', 'Neon edges') +
@@ -591,7 +604,12 @@
     panel.addEventListener('input', function (e) {
       var t = e.target, k = t.getAttribute('data-k'), c = t.getAttribute('data-c'),
         sl = t.getAttribute('data-sel'), u = t.getAttribute('data-url');
-      if (k) { S[k] = parseFloat(t.value); apply(); }
+      if (k) {
+        S[k] = parseFloat(t.value);
+        // raising an effect's intensity auto-enables its toggle
+        if (/Amt$/.test(k)) { var bk = k.replace(/Amt$/, ''); if (bk in S && typeof S[bk] === 'boolean') S[bk] = S[k] > 0; }
+        apply();
+      }
       else if (c) { S[c] = t.value; apply(); }
       else if (sl) { S[sl] = t.value; apply(); }
       else if (u) { S[u] = t.value.trim(); apply(); }
@@ -643,6 +661,7 @@
     var bl = panel.querySelector('[data-blend]');
     if (bl) { bl.value = blend; var bn = panel.querySelector('[data-blendnum]'); if (bn) bn.textContent = Math.round(blend * 100) + '%'; }
     panel.querySelectorAll('[data-mode]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === mode); });
+    panel.classList.toggle('mode-ind', mode === 'individual');
     var ind = panel.querySelector('#ul-ind'); if (ind) ind.classList.toggle('disabled', mode !== 'individual');
   }
 
@@ -836,6 +855,8 @@
     selectedEl = el;
     pickBox.classList.add('locked');
     renderIndividual();
+    var ind = panel.querySelector('#ul-ind');
+    if (ind) ind.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     toast('Selected ' + descEl(el));
   }
   function ensureOrig(el) {
