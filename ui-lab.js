@@ -93,6 +93,28 @@
     return html;
   }
 
+  /* Google Material Symbols — UI Lab's own icon set, also available to insert
+   * or use in the Individual "replace" tool. Override via UILAB_CONFIG.icons. */
+  function ensureMSFont() {
+    if (document.getElementById('uilab-ms-font')) return;
+    var l = document.createElement('link'); l.id = 'uilab-ms-font'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block';
+    document.head.appendChild(l);
+  }
+  function icon(name, size) { return '<span class="ms"' + (size ? ' style="font-size:' + size + 'px"' : '') + '>' + name + '</span>'; }
+  var CURATED_ICONS = CFG.icons || ['home', 'dashboard', 'search', 'settings', 'tune', 'menu',
+    'close', 'add', 'remove', 'edit', 'delete', 'check', 'done', 'star', 'favorite',
+    'arrow_back', 'arrow_forward', 'arrow_upward', 'arrow_downward', 'expand_more', 'refresh',
+    'sync', 'download', 'upload', 'folder', 'folder_open', 'save', 'content_copy', 'share',
+    'play_arrow', 'pause', 'stop', 'fast_forward', 'volume_up', 'visibility', 'lock', 'key',
+    'person', 'group', 'mail', 'call', 'calendar_today', 'schedule', 'location_on', 'map',
+    'bolt', 'speed', 'whatshot', 'bar_chart', 'show_chart', 'timeline', 'analytics', 'monitoring',
+    'build', 'code', 'terminal', 'bug_report', 'wifi', 'bluetooth', 'battery_full', 'cloud',
+    'warning', 'error', 'info', 'help', 'light_mode', 'dark_mode', 'palette', 'brush', 'colorize',
+    'format_color_fill', 'image', 'photo_camera', 'videocam', 'music_note', 'grid_view', 'view_list',
+    'filter_list', 'sort', 'directions_car', 'local_gas_station', 'thermostat', 'water_drop',
+    'air', 'ev_station', 'car_repair', 'rocket_launch', 'flag', 'bookmark', 'notifications'];
+
   /* ---- baseline (what the app ships with) -------------------------------- */
   var BASE = {
     radius: 11, density: 1, shadow: 1, glow: 1, gradients: true, borderW: 1,
@@ -400,7 +422,10 @@
       '@keyframes uilab-pulse{0%,100%{box-shadow:0 0 0 1px var(--accent-border),0 0 6px var(--accent-bg)}50%{box-shadow:0 0 0 1px var(--accent),0 0 calc(20px * var(--uilab-pulse,1)) var(--accent)}}' +
       '@keyframes uilab-flicker{0%,100%{opacity:.10}50%{opacity:.16}52%{opacity:.07}}' +
       '@keyframes uilab-grain{0%{transform:translate(0,0)}25%{transform:translate(-4%,2%)}50%{transform:translate(3%,-3%)}75%{transform:translate(-2%,4%)}100%{transform:translate(0,0)}}' +
-      '@keyframes uilab-sweep{0%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(220%) skewX(-18deg)}}';
+      '@keyframes uilab-sweep{0%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(220%) skewX(-18deg)}}' +
+      '@keyframes uilab-ind-spin{to{transform:rotate(360deg)}}' +
+      '@keyframes uilab-ind-wobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}' +
+      '@keyframes uilab-ind-pop{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}';
     document.head.appendChild(k);
   }
 
@@ -568,6 +593,8 @@
     '.ul-link .k{color:#6b7cf0;font-size:8.5px;text-transform:uppercase;letter-spacing:.04em;margin-left:5px;opacity:.8}' +
     '.ul-mini{background:#1d1f27;border:1px solid #2e313c;color:#c5c9d4;border-radius:6px;padding:5px 9px;font:inherit;font-size:10.5px;cursor:pointer;flex-shrink:0}' +
     '.ul-mini:hover{background:#262934;color:#fff}' +
+    '.ul-mini.on{background:#2c39b8;border-color:#3a46c8;color:#fff}' +
+    '.ul-mini .ms{font-size:14px;margin-right:2px}' +
     '.ul-url{flex:1.4;background:#1d1f27;border:1px solid #313440;color:#dfe2ec;border-radius:6px;padding:5px 7px;font:inherit;font-size:10.5px;outline:none;min-width:0}' +
     '.ul-foot{display:flex;gap:7px;padding:10px 13px;border-top:1px solid #25272f;flex-shrink:0}' +
     '.ul-btn{flex:1;background:#1d1f27;border:1px solid #2e313c;color:#c5c9d4;border-radius:7px;padding:8px;font:inherit;font-size:11px;cursor:pointer;transition:.13s}' +
@@ -638,6 +665,20 @@
     'body.uilab-filling,body.uilab-filling *{cursor:crosshair!important}' +
     '#uilab-fill-box{position:fixed;z-index:99990;pointer-events:none;border:2px solid #ffb454;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 14px rgba(255,180,84,.55);background:rgba(255,180,84,.1);transition:all .04s linear;display:none}' +
     '#uilab-fill-box .tag{position:absolute;top:-18px;left:-2px;background:#ffb454;color:#3a1d04;font:600 9px Inter,sans-serif;padding:1px 6px;border-radius:4px;white-space:nowrap}' +
+    /* Google Material Symbols icon font + icon picker */
+    '.ms{font-family:"Material Symbols Outlined";font-weight:400;font-style:normal;font-size:16px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;-webkit-font-feature-settings:"liga";font-feature-settings:"liga";-webkit-font-smoothing:antialiased;vertical-align:middle}' +
+    '.ul-act .ms,.ul-btn .ms{font-size:15px;margin-right:2px}' +
+    '#uilab-iconpop{position:fixed;z-index:100003;width:236px;background:#1b1d26;border:1px solid #3a3f52;border-radius:10px;padding:9px;box-shadow:0 10px 30px rgba(0,0,0,.6);display:none}' +
+    '#uilab-iconpop.show{display:block}' +
+    '#uilab-iconpop .ip-search{width:100%;background:#15161c;border:1px solid #313440;color:#dfe2ec;border-radius:6px;padding:5px 7px;font:inherit;font-size:11px;outline:none;margin-bottom:7px}' +
+    '#uilab-iconpop .ip-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;max-height:200px;overflow-y:auto}' +
+    '#uilab-iconpop .ip-ico{display:flex;align-items:center;justify-content:center;height:32px;background:#1d1f27;border:1px solid #2a2d36;border-radius:6px;color:#c5c9d4;cursor:pointer}' +
+    '#uilab-iconpop .ip-ico:hover{background:#2c39b8;color:#fff;border-color:#3a46c8}' +
+    '#uilab-iconpop .ip-ico .ms{font-size:19px}' +
+    '.ul-menu{position:absolute;z-index:100004;background:#1b1d26;border:1px solid #3a3f52;border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.55);display:none}' +
+    '.ul-menu.show{display:block}' +
+    '.ul-menu button{display:flex;align-items:center;gap:7px;width:100%;background:none;border:none;color:#c5c9d4;font:inherit;font-size:11px;padding:6px 10px;border-radius:5px;cursor:pointer;white-space:nowrap}' +
+    '.ul-menu button:hover{background:#262934;color:#fff}' +
     '.uilab-inserted{box-sizing:border-box}';
 
   /* ---- control builders -------------------------------------------------- */
@@ -657,7 +698,7 @@
   }
   function sec(title, sub, help, rows, collapsed) {
     return '<div class="ul-sec' + (collapsed ? ' col' : '') + '" data-help="' + (help || '').replace(/"/g, '&quot;') + '">' +
-      '<h4 data-sec>' + title + '<span class="chev" style="margin-left:auto;opacity:.6">▾</span></h4>' +
+      '<h4 data-sec>' + title + '<span class="chev" style="margin-left:auto;opacity:.6">' + icon('expand_more', 16) + '</span></h4>' +
       '<div class="ul-sub">' + sub + '</div>' +
       '<div class="ul-rows">' + rows + '</div></div>';
   }
@@ -674,6 +715,7 @@
   }
 
   function buildPanel() {
+    ensureMSFont();
     var st = document.createElement('style');
     st.id = 'uilab-style'; st.textContent = PANEL_CSS;
     document.head.appendChild(st);
@@ -683,7 +725,7 @@
 
     panel.innerHTML =
       '<div class="ul-head"><b>UI Lab</b><span class="ul-tag">dev</span>' +
-      '<button class="ul-x" title="Close">✕</button></div>' +
+      '<button class="ul-x" title="Close">' + icon('close', 17) + '</button></div>' +
       '<div class="ul-body">' +
 
       '<div class="ul-seg"><button data-mode="global" class="on">Global</button>' +
@@ -695,13 +737,13 @@
         'Load / save a look, step history, reset or export.',
         'Load and Save read/write a .json file on disk holding the current look (and your saved presets). Undo/Redo step through changes this session. Reset returns to the app baseline; Disable fully removes UI Lab so the app is byte-for-byte original. Copy CSS copies the generated :root variables + override rules to your clipboard so you can paste them into your app\'s stylesheet and bake the look in.',
         '<div class="ul-filegrid">' +
-        '<button class="ul-act" data-act="load">📂 Load</button>' +
-        '<button class="ul-act" data-act="save">💾 Save</button>' +
-        '<button class="ul-act" data-act="undo">↶ Undo</button>' +
-        '<button class="ul-act" data-act="redo">↷ Redo</button>' +
-        '<button class="ul-act" data-act="reset">⟲ Reset</button>' +
-        '<button class="ul-act danger" data-act="disable">⏻ Disable</button>' +
-        '<button class="ul-act wide pri-act" data-act="copy">⧉ Copy CSS</button>' +
+        '<button class="ul-act" data-act="load">' + icon('folder_open') + 'Load</button>' +
+        '<button class="ul-act" data-act="save">' + icon('save') + 'Save</button>' +
+        '<button class="ul-act" data-act="undo">' + icon('undo') + 'Undo</button>' +
+        '<button class="ul-act" data-act="redo">' + icon('redo') + 'Redo</button>' +
+        '<button class="ul-act" data-act="reset">' + icon('restart_alt') + 'Reset</button>' +
+        '<button class="ul-act danger" data-act="disable">' + icon('power_settings_new') + 'Disable</button>' +
+        '<button class="ul-act wide pri-act" data-act="copy">' + icon('content_copy') + 'Copy CSS</button>' +
         '</div>' +
         '<div class="ul-note">Copy CSS → clipboard (the :root vars + override rules). Paste into your app\'s stylesheet to bake in the look.</div>') +
 
@@ -714,9 +756,9 @@
         '<input type="range" data-blend min="0" max="1" step="0.01" value="1">' +
         '<span class="ul-numwrap"><input type="number" class="ul-num" data-blendnum min="0" max="100" step="1" value="100"><span class="ul-unit">%</span></span></div>' +
         '<div class="ul-acts">' +
-        '<button class="ul-act" data-x="nudge">✦ Slightly change</button>' +
-        '<button class="ul-act" data-x="random">🎲 Randomize all</button>' +
-        '<button class="ul-act wide" data-x="randomone">🎯 Randomize one</button>' +
+        '<button class="ul-act" data-x="nudge">' + icon('auto_fix_high') + 'Slightly change</button>' +
+        '<button class="ul-act" data-x="random">' + icon('casino') + 'Randomize all</button>' +
+        '<button class="ul-act wide" data-x="randomone">' + icon('shuffle') + 'Randomize one</button>' +
         '</div>' +
         '<div class="ul-locks"><span class="lk-label">Keep while randomizing:</span>' +
         '<button class="ul-lock" data-lock="accent">Color</button>' +
@@ -752,7 +794,7 @@
         color('accent2', 'Accent 2') +
         '<div class="ul-row"><label>Surface fill</label><input type="color" data-c="fillColor">' +
         '<button class="ul-icobtn" data-act="fillpick" title="Paint bucket — click, then click an area in the app to fill it with this color">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11.5 11 5l7 7-6 6a1.8 1.8 0 0 1-2.5 0L5 13.8a1.6 1.6 0 0 1 0-2.3Z"/><path d="m7 7 9 9"/><path d="M19.5 15c.9 1.1 1.4 2 1.4 2.7a1.4 1.4 0 0 1-2.8 0c0-.7.5-1.6 1.4-2.7Z" fill="currentColor"/></svg></button>' +
+        icon('format_color_fill', 15) + '</button>' +
         '<div class="ul-sw" data-t="fillOn"></div></div>' +
         '<div class="ul-note">Fill toggle paints every surface; the paint-bucket fills one area you click (reversible).</div>' +
         color('textColor', 'Text color')) +
@@ -792,7 +834,7 @@
         slider('bgOpacity', 'Image opacity', 0, 1, 0.05) +
         slider('bgScrim', 'Darken', 0, 0.9, 0.05) +
         slider('bgBlur', 'Image blur', 0, 12, 0.5, 'px') +
-        '<button class="ul-act wide" id="ul-randasset" data-x="randasset" style="display:none;margin-top:4px">🎲 Randomize asset</button>', true) +
+        '<button class="ul-act wide" id="ul-randasset" data-x="randasset" style="display:none;margin-top:4px">' + icon('casino') + 'Randomize asset</button>', true) +
 
       // EFFECTS
       sec('Effects',
@@ -826,7 +868,7 @@
 
       // INDIVIDUAL
       '<div class="ul-ind disabled" id="ul-ind" data-help="Pick any element in the app, then restyle just that one element with the full control set — geometry, colors, gradient fill, depth, transform and filters. Edits are inline and reversible (Reset element / Disable).">' +
-      '<h4 data-sec>Individual edit<span class="chev" style="margin-left:auto;opacity:.6">▾</span></h4>' +
+      '<h4 data-sec>Individual edit<span class="chev" style="margin-left:auto;opacity:.6">' + icon('expand_more', 16) + '</span></h4>' +
       '<div class="ul-sub">Click an element, then style just that one.</div>' +
       '<div class="ul-rows" id="ul-ind-body">' +
       '<div class="pick-hint">Switch to <b>Individual</b> mode, then click any element in the app. The green box latches onto what your pointer finds.</div>' +
@@ -970,7 +1012,7 @@
   function showHelp(secEl) {
     var el = document.getElementById('uilab-help');
     if (!el) { el = document.createElement('div'); el.id = 'uilab-help'; document.body.appendChild(el); }
-    var h4 = secEl.querySelector('h4'); var title = h4 ? h4.textContent.replace('▾', '').trim() : '';
+    var h4 = secEl.querySelector('h4'); var title = h4 ? (h4.firstChild ? h4.firstChild.textContent : h4.textContent).trim() : '';
     el.innerHTML = '<b>' + title + '</b>' + secEl.getAttribute('data-help');
     el.classList.add('show');
     var r = (h4 || secEl).getBoundingClientRect();
@@ -1039,6 +1081,40 @@
     cpop.el.style.top = Math.max(8, Math.min(ir.top - 24, window.innerHeight - cpop.el.offsetHeight - 8)) + 'px';
   }
   function closeCpop() { if (cpop) cpop.el.classList.remove('show'); }
+
+  /* ---- icon picker (Google Material Symbols) ----------------------------- */
+  var iconPop = null, iconCb = null;
+  function ensureIconPop() {
+    if (iconPop) return iconPop;
+    var el = document.createElement('div'); el.id = 'uilab-iconpop';
+    el.innerHTML = '<input class="ip-search" placeholder="filter icons…" spellcheck="false"><div class="ip-grid"></div>';
+    document.body.appendChild(el);
+    iconPop = el;
+    var grid = el.querySelector('.ip-grid'), search = el.querySelector('.ip-search');
+    function render(filter) {
+      var list = CURATED_ICONS.filter(function (n) { return !filter || n.indexOf(filter) >= 0; });
+      grid.innerHTML = list.map(function (n) { return '<div class="ip-ico" data-icon="' + n + '" title="' + n + '">' + icon(n, 19) + '</div>'; }).join('');
+    }
+    render('');
+    search.addEventListener('input', function () { render(this.value.trim().toLowerCase().replace(/\s+/g, '_')); });
+    grid.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-icon]'); if (!c) return;
+      var name = c.getAttribute('data-icon'); closeIconPop(); if (iconCb) iconCb(name);
+    });
+    document.addEventListener('mousedown', function (e) {
+      if (iconPop.classList.contains('show') && !e.target.closest('#uilab-iconpop') && !e.target.closest('[data-iconpick]')) closeIconPop();
+    }, true);
+    return iconPop;
+  }
+  function openIconPop(anchor, cb) {
+    ensureMSFont(); ensureIconPop(); iconCb = cb;
+    iconPop.classList.add('show');
+    var r = anchor.getBoundingClientRect(), pr = panel.getBoundingClientRect();
+    iconPop.style.right = (window.innerWidth - pr.left + 8) + 'px';
+    iconPop.style.top = Math.max(8, Math.min(r.top - 20, window.innerHeight - iconPop.offsetHeight - 8)) + 'px';
+    var s = iconPop.querySelector('.ip-search'); s.value = ''; s.dispatchEvent(new Event('input'));
+  }
+  function closeIconPop() { if (iconPop) iconPop.classList.remove('show'); }
 
   function syncControls() {
     if (!panel) return;
@@ -1286,7 +1362,7 @@
     box.innerHTML = names.length ? names.map(function (n) {
       var safe = n.replace(/"/g, '&quot;');
       return '<div class="ul-up"><span data-up="' + safe + '" title="Load">' + n + '</span>' +
-        '<button data-upd="' + safe + '" title="Delete">🗑</button></div>';
+        '<button data-upd="' + safe + '" title="Delete">' + icon('delete', 15) + '</button></div>';
     }).join('') : '';
   }
 
@@ -1318,7 +1394,7 @@
     if (pickBox) { pickBox.style.display = 'none'; pickBox.classList.remove('locked'); }
     if (pickDot) pickDot.style.display = 'none';
   }
-  function inLab(el) { return !el || (panel && panel.contains(el)) || (el.id && String(el.id).indexOf('uilab') === 0) || (el.closest && el.closest('#uilab-panel,#uilab-toast,#uilab-help,#uilab-cpop')); }
+  function inLab(el) { return !el || (panel && panel.contains(el)) || (el.id && String(el.id).indexOf('uilab') === 0) || (el.closest && el.closest('#uilab-panel,#uilab-toast,#uilab-help,#uilab-cpop,#uilab-iconpop,.ul-menu')); }
   function descEl(el) {
     var s = el.tagName.toLowerCase();
     if (el.id && String(el.id).indexOf('uilab') !== 0) s += '#' + el.id;
@@ -1476,6 +1552,30 @@
       isl('opacity', 'Opacity', 0.1, 1, 0.05) +
       isl('scale', 'Scale', 0.5, 1.6, 0.02, '×') +
 
+      '<div class="ul-igroup">Move &amp; transform</div>' +
+      '<div class="ul-row"><label>Tools</label>' +
+      '<button class="ul-mini" data-ind="grab" title="Drag the element to move it">' + icon('open_with', 15) + 'Grab</button>' +
+      '<button class="ul-mini" data-ind="replace" title="Replace with an image or Google icon">' + icon('swap_horiz', 15) + 'Replace</button>' +
+      '<button class="ul-mini" data-ind="del" title="Delete this element">' + icon('delete', 15) + '</button></div>' +
+      isl('tx', 'Move X', -400, 400, 1, 'px') +
+      isl('ty', 'Move Y', -400, 400, 1, 'px') +
+      isl('width', 'Resize W', 10, 800, 1, 'px') +
+      isl('height', 'Resize H', 10, 500, 1, 'px') +
+      isl('rotate', 'Twist', -180, 180, 1, '°') +
+      isl('skewX', 'Morph X', -60, 60, 1, '°') +
+      isl('skewY', 'Morph Y', -60, 60, 1, '°') +
+      isl('scaleX', 'Stretch W', 0.2, 3, 0.05, '×') +
+      isl('scaleY', 'Stretch H', 0.2, 3, 0.05, '×') +
+      '<div class="ul-row"><label>Flip</label>' +
+      '<button class="ul-mini" data-ind="fliph" title="Mirror horizontally">' + icon('flip', 15) + 'H</button>' +
+      '<button class="ul-mini" data-ind="flipv" title="Mirror vertically">' + icon('flip', 15) + 'V</button>' +
+      '<button class="ul-mini" data-ind="reverse" title="Rotate 180°">' + icon('rotate_right', 15) + '180</button>' +
+      '<button class="ul-mini" data-ind="invert" title="Invert colors">' + icon('invert_colors', 15) + '</button></div>' +
+      '<div class="ul-row"><label>Animate</label>' +
+      '<button class="ul-mini" data-ind="wobble">' + icon('vibration', 15) + 'Wobble</button>' +
+      '<button class="ul-mini" data-ind="spin">' + icon('refresh', 15) + 'Spin</button>' +
+      '<button class="ul-mini" data-ind="pop">' + icon('open_in_full', 15) + 'Pop</button></div>' +
+
       '<div class="ul-igroup">Filters</div>' +
       isl('bright', 'Brightness', 0.4, 2, 0.05) +
       isl('sat', 'Saturate', 0, 3, 0.05) +
@@ -1501,6 +1601,15 @@
     setIVal('bright', cur('bright', 1));
     setIVal('sat', cur('sat', 1));
     setIVal('iblur', cur('iblur', 0));
+    setIVal('tx', cur('tx', 0)); setIVal('ty', cur('ty', 0));
+    setIVal('width', cur('width', Math.round(parseFloat(cs.width) || 0)));
+    setIVal('height', cur('height', Math.round(parseFloat(cs.height) || 0)));
+    setIVal('rotate', cur('rotate', 0));
+    setIVal('skewX', cur('skewX', 0)); setIVal('skewY', cur('skewY', 0));
+    setIVal('scaleX', cur('scaleX', 1)); setIVal('scaleY', cur('scaleY', 1));
+    ['fliph', 'flipv', 'reverse', 'invert', 'wobble', 'spin', 'pop'].forEach(function (k) {
+      var b = body.querySelector('[data-ind="' + k + '"]'); if (b) b.classList.toggle('on', !!d[k]);
+    });
     var gn = body.querySelector('#ind-gang-num'); if (gn) gn.value = (d.gradAngle == null ? 135 : d.gradAngle);
     drawPad(d.gradAngle == null ? 135 : d.gradAngle);
     wirePad();
@@ -1545,7 +1654,20 @@
     // gradient fill (paint-bucket): fills the element's background
     if (d.gradOn && d.grad) s.backgroundImage = d.grad; else if (d.gradCleared) s.backgroundImage = 'none';
     if (d.opacity != null) s.opacity = d.opacity;
-    s.transform = (d.scale != null && d.scale !== 1) ? 'scale(' + d.scale + ')' : '';
+    if (d.width != null) s.width = d.width + 'px';
+    if (d.height != null) s.height = d.height + 'px';
+    // transform: move / twist / morph / stretch / flip / reverse
+    var tf = [];
+    if (d.tx || d.ty) tf.push('translate(' + (d.tx || 0) + 'px,' + (d.ty || 0) + 'px)');
+    var rot = (d.rotate || 0) + (d.reverse ? 180 : 0);
+    if (rot) tf.push('rotate(' + rot + 'deg)');
+    if (d.skewX) tf.push('skewX(' + d.skewX + 'deg)');
+    if (d.skewY) tf.push('skewY(' + d.skewY + 'deg)');
+    var base = (d.scale == null ? 1 : d.scale);
+    var sx = (d.fliph ? -1 : 1) * (d.scaleX == null ? 1 : d.scaleX) * base;
+    var sy = (d.flipv ? -1 : 1) * (d.scaleY == null ? 1 : d.scaleY) * base;
+    if (sx !== 1 || sy !== 1) tf.push('scale(' + sx + ',' + sy + ')');
+    s.transform = tf.join(' '); s.transformOrigin = 'center';
     var bs = [];
     if (d.glow) bs.push('0 0 ' + d.glow + 'px var(--accent,#5b6bf8)');
     if (d.shadow) bs.push('0 ' + Math.round(d.shadow * 0.5) + 'px ' + d.shadow + 'px rgba(0,0,0,0.45)');
@@ -1554,8 +1676,15 @@
     if (d.bright != null && d.bright !== 1) f.push('brightness(' + d.bright + ')');
     if (d.sat != null && d.sat !== 1) f.push('saturate(' + d.sat + ')');
     if (d.iblur) f.push('blur(' + d.iblur + 'px)');
+    if (d.invert) f.push('invert(1)');
     if (d.effect) f.push(d.effect);
     s.filter = f.join(' ');
+    // creative animations (override transform while running)
+    var an = [];
+    if (d.spin) an.push('uilab-ind-spin 3s linear infinite');
+    if (d.wobble) an.push('uilab-ind-wobble .6s ease-in-out infinite');
+    if (d.pop) an.push('uilab-ind-pop .9s ease-in-out infinite');
+    s.animation = an.join(',');
   }
   /* gradient direction pad */
   function drawPad(angle) {
@@ -1594,6 +1723,11 @@
       'border:1px solid var(--border2,#333);border-radius:8px;margin:6px 0;background-position:center;background-size:cover;' +
       'background-image:url("' + String(url).replace(/"/g, '%22') + '")';
     host.appendChild(w);
+  }
+  function insertIcon(name, host) {
+    var n = document.createElement('span'); n.className = 'uilab-inserted ms';
+    n.textContent = name; n.style.cssText = 'font-size:28px;color:var(--accent,#5b6bf8);margin:6px;display:inline-block;vertical-align:middle';
+    host.appendChild(n);
   }
   function insertThing(type, host) {
     var n = document.createElement('div'); n.className = 'uilab-inserted';
@@ -1640,7 +1774,84 @@
       renderIndividual(); toast('Element reset');
     } else if (name === 'done') {
       deselectElement();
+    } else if (name === 'grab') {
+      grabElement();
+    } else if (name === 'del') {
+      deleteElement();
+    } else if (name === 'replace') {
+      var rb = panel.querySelector('[data-ind="replace"]');
+      showMenu(rb, [
+        [icon('image', 15) + 'From image file…', pickReplaceImage],
+        [icon('emoji_symbols', 15) + 'Pick a Google icon…', function () { openIconPop(rb, replaceWithIcon); }]
+      ]);
+    } else if (name === 'fliph' || name === 'flipv' || name === 'reverse' || name === 'invert' || name === 'wobble' || name === 'spin' || name === 'pop') {
+      ensureOrig(selectedEl); d[name] = !d[name];
+      var btn = panel.querySelector('[data-ind="' + name + '"]'); if (btn) btn.classList.toggle('on', !!d[name]);
+      applyIndividual(selectedEl);
     }
+  }
+  /* drag the selected element to move it (sets tx/ty) */
+  function grabElement() {
+    if (!selectedEl) return;
+    ensureOrig(selectedEl); var el = selectedEl, d = getInd(el);
+    toast('Drag anywhere to move • release to drop');
+    var sx, sy, bx = d.tx || 0, by = d.ty || 0;
+    function mv(e) {
+      d.tx = bx + (e.clientX - sx); d.ty = by + (e.clientY - sy);
+      applyIndividual(el); repositionPick(); setIVal('tx', Math.round(d.tx)); setIVal('ty', Math.round(d.ty));
+    }
+    function up() {
+      document.removeEventListener('mousemove', mv, true); document.removeEventListener('mouseup', up, true);
+      // swallow the click that follows the drag so the picker doesn't re-select
+      var sw = function (ev) { ev.preventDefault(); ev.stopPropagation(); document.removeEventListener('click', sw, true); };
+      document.addEventListener('click', sw, true);
+    }
+    function start(e) { document.removeEventListener('mousedown', start, true); sx = e.clientX; sy = e.clientY; e.preventDefault(); e.stopPropagation(); document.addEventListener('mousemove', mv, true); document.addEventListener('mouseup', up, true); }
+    document.addEventListener('mousedown', start, true);
+  }
+  function deleteElement() {
+    if (!selectedEl) return;
+    if (selectedEl.classList.contains('uilab-inserted')) { selectedEl.remove(); }
+    else { ensureOrig(selectedEl); selectedEl.style.display = 'none'; }
+    toast('Deleted ' + descEl(selectedEl)); deselectElement();
+  }
+  function pickReplaceImage() {
+    var picker = mkFileInput('image/*', function (f) {
+      var rd = new FileReader();
+      rd.onload = function () { replaceWithImage(rd.result); setTimeout(function () { picker.remove(); }, 500); };
+      rd.readAsDataURL(f);
+    });
+    picker.click();
+  }
+  // overlay a replacement that covers the element (reversible)
+  function replaceOverlay(html) {
+    if (!selectedEl) return;
+    ensureOrig(selectedEl);
+    Array.prototype.slice.call(selectedEl.querySelectorAll('.uilab-inserted.uilab-replace')).forEach(function (n) { n.remove(); });
+    if (getComputedStyle(selectedEl).position === 'static') selectedEl.style.position = 'relative';
+    var ov = document.createElement('div'); ov.className = 'uilab-inserted uilab-replace';
+    ov.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;overflow:hidden';
+    ov.innerHTML = html; selectedEl.appendChild(ov);
+  }
+  function replaceWithImage(url) {
+    if (selectedEl && selectedEl.tagName === 'IMG') { ensureOrig(selectedEl); selectedEl.src = url; toast('Image replaced'); return; }
+    replaceOverlay('<img src="' + String(url).replace(/"/g, '%22') + '" style="width:100%;height:100%;object-fit:contain">');
+    toast('Replaced with image');
+  }
+  function replaceWithIcon(name) {
+    replaceOverlay('<span class="ms" style="font-size:min(80%,40px);line-height:1;color:var(--accent,#5b6bf8)">' + name + '</span>');
+    toast('Replaced with ' + name);
+  }
+  /* small floating menu */
+  var menuEl = null;
+  function showMenu(anchor, items) {
+    if (!menuEl) { menuEl = document.createElement('div'); menuEl.className = 'ul-menu'; document.body.appendChild(menuEl); document.addEventListener('mousedown', function (e) { if (menuEl.classList.contains('show') && !e.target.closest('.ul-menu') && !e.target.closest('[data-ind="replace"]')) menuEl.classList.remove('show'); }, true); }
+    menuEl.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.innerHTML = it[0]; b.onclick = function () { menuEl.classList.remove('show'); it[1](); }; menuEl.appendChild(b); });
+    menuEl.classList.add('show');
+    var r = anchor.getBoundingClientRect();
+    menuEl.style.left = Math.max(8, r.left - 120) + 'px';
+    menuEl.style.top = (r.bottom + 4) + 'px';
   }
 
   /* ---- wiring for the extension controls --------------------------------- */
@@ -1666,7 +1877,13 @@
       }
       var up = e.target.closest('[data-up]'); if (up) { applyPreset(up.getAttribute('data-up')); return; }
       var upd = e.target.closest('[data-upd]'); if (upd) { deleteUserPreset(upd.getAttribute('data-upd')); return; }
-      var th = e.target.closest('[data-thing]'); if (th) { if (!selectedEl) { toast('Pick an element first'); return; } ensureOrig(selectedEl); insertThing(th.getAttribute('data-thing'), selectedEl); return; }
+      var th = e.target.closest('[data-thing]');
+      if (th) {
+        if (!selectedEl) { toast('Pick an element first'); return; }
+        var ty = th.getAttribute('data-thing');
+        if (ty === 'Icon') { openIconPop(th, function (ic) { ensureOrig(selectedEl); insertIcon(ic, selectedEl); toast('Inserted ' + ic); }); return; }
+        ensureOrig(selectedEl); insertThing(ty, selectedEl); return;
+      }
       var ind = e.target.closest('[data-ind]');
       if (ind && ind.tagName === 'BUTTON') { indAction(ind.getAttribute('data-ind')); return; }
     });
@@ -1677,7 +1894,7 @@
 
   /* ---- open / close ------------------------------------------------------ */
   function open() { if (!mounted) buildPanel(); requestAnimationFrame(function () { panel.classList.add('open'); }); }
-  function close() { if (panel) panel.classList.remove('open'); hideHelp(); closeCpop(); exitFillMode(); }
+  function close() { if (panel) panel.classList.remove('open'); hideHelp(); closeCpop(); closeIconPop(); exitFillMode(); }
   function toggle() { if (panel && panel.classList.contains('open')) close(); else open(); }
 
   document.addEventListener('keydown', function (e) {
