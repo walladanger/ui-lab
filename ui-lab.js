@@ -633,12 +633,28 @@
     '#uilab-panel.open{transform:none}' +
     '#uilab-panel.ul-left.open{transform:none}' +
     '#uilab-panel *{box-sizing:border-box}' +
-    '.ul-head{display:flex;align-items:center;gap:8px;padding:11px 13px;border-bottom:1px solid #25272f;flex-shrink:0}' +
+    '.ul-head{display:flex;align-items:center;gap:8px;padding:8px 13px;border-bottom:1px solid #25272f;flex-shrink:0}' +
     '.ul-head .ul-logo{display:flex;align-items:center;gap:7px;flex:1;min-width:0}' +
-    '.ul-head .ul-logo-icon{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#5b6bf8,#22d3ee);display:flex;align-items:center;justify-content:center;flex-shrink:0}' +
-    '.ul-head .ul-logo-text{font:600 15px/1 "Inter",system-ui,sans-serif;color:#eceef5;letter-spacing:.01em}' +
+    '.ul-head .ul-logo-icon{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#5b6bf8,#22d3ee);display:flex;align-items:center;justify-content:center;flex-shrink:0}' +
+    '.ul-head .ul-logo-text{font:700 18px/1 "Inter",system-ui,sans-serif;color:#eceef5;letter-spacing:.01em}' +
     '.ul-head .ul-logo-ver{font:500 9px/1 "Inter",system-ui,sans-serif;color:#6f7384;letter-spacing:.03em;margin-left:2px}' +
-    '.ul-tag{font-size:8px;text-transform:uppercase;letter-spacing:.08em;color:#7e8aff;border:1px solid #303a6e;background:#1a1f3a;padding:2px 5px;border-radius:5px}' +
+    '.ul-scroll-arrow{background:#1e2028;border:1px solid #2a2c34;color:#6f7384;width:100%;height:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .12s}' +
+    '.ul-scroll-arrow:hover{background:#282a34;color:#cfd2dd}' +
+    /* about card (flip) */
+    '.ul-about-wrap{perspective:600px;flex-shrink:0;margin:0 0 2px}' +
+    '.ul-about{position:relative;width:100%;min-height:64px;transition:transform .5s ease;transform-style:preserve-3d;cursor:pointer}' +
+    '.ul-about.flipped{transform:rotateY(180deg)}' +
+    '.ul-about-front,.ul-about-back{backface-visibility:hidden;-webkit-backface-visibility:hidden;width:100%;padding:10px 13px;border-bottom:1px solid #25272f;background:#12131a}' +
+    '.ul-about-front{display:flex;align-items:center;gap:10px}' +
+    '.ul-about-front .ul-af-info{flex:1;min-width:0}' +
+    '.ul-about-front .ul-af-title{font:700 16px/1.2 "Inter",system-ui,sans-serif;color:#eceef5}' +
+    '.ul-about-front .ul-af-stats{font:400 10px/1.4 "Inter",system-ui,sans-serif;color:#6f7384;margin-top:3px}' +
+    '.ul-about-front .ul-af-hint{font:italic 400 9px/1.3 "Inter",system-ui,sans-serif;color:#4a4d5e;margin-top:4px}' +
+    '.ul-about-back{position:absolute;top:0;left:0;transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 13px;text-align:center}' +
+    '.ul-about-back .ul-ab-title{font:600 11px/1 "Inter",system-ui,sans-serif;color:#6f7384;text-transform:uppercase;letter-spacing:.06em}' +
+    '.ul-about-back .ul-ab-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}' +
+    '.ul-ab-btn{background:#1a1f3a;border:1px solid #303a6e;color:#8b96ff;border-radius:6px;padding:4px 10px;cursor:pointer;font:500 10px "Inter",system-ui,sans-serif;display:flex;align-items:center;gap:4px;transition:all .12s}' +
+    '.ul-ab-btn:hover{background:#252c50;color:#b0b8ff;border-color:#4a58a0}' +
     '.ul-release-btn{background:#2a0a0a;border:2px solid #ff3b3b;color:#ff5252;border-radius:6px;padding:3px 8px;cursor:pointer;font:600 10px "Inter",system-ui,sans-serif;display:flex;align-items:center;gap:3px;box-shadow:0 0 10px rgba(255,59,59,.7),0 0 25px rgba(255,59,59,.45),0 0 50px rgba(255,59,59,.2);transition:all .15s;animation:ul-release-pulse 1.5s ease-in-out infinite}' +
     '@keyframes ul-release-pulse{0%,100%{box-shadow:0 0 10px rgba(255,59,59,.7),0 0 25px rgba(255,59,59,.45),0 0 50px rgba(255,59,59,.2)}50%{box-shadow:0 0 14px rgba(255,59,59,.9),0 0 35px rgba(255,59,59,.6),0 0 60px rgba(255,59,59,.3)}}' +
     '.ul-release-btn:hover{background:#ff3b3b;color:#fff;box-shadow:0 0 16px rgba(255,59,59,1),0 0 40px rgba(255,59,59,.7),0 0 70px rgba(255,59,59,.35)}' +
@@ -656,7 +672,7 @@
     '.ul-row{display:flex;align-items:center;gap:8px;margin:0 0 9px}' +
     '.ul-row label{flex:1;min-width:0;color:#a6aab8;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     /* fixed slider length so every slider is identical regardless of label/unit */
-    '.ul-row input[type=range]{flex:0 0 104px;accent-color:#6b78f0;height:3px;cursor:pointer}' +
+    '.ul-row input[type=range]{flex:0 0 104px;accent-color:#6b78f0;height:6px;cursor:pointer;border-radius:3px}' +
     '.ul-numwrap{position:relative;flex:0 0 58px;display:flex}' +
     '.ul-num{width:100%;text-align:right;background:#1d1f27;border:1px solid #313440;color:#dfe2ec;border-radius:5px;padding:3px 17px 3px 5px;font:inherit;font-size:10.5px;font-variant-numeric:tabular-nums;-moz-appearance:textfield}' +
     '.ul-num::-webkit-outer-spin-button,.ul-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}' +
@@ -852,9 +868,26 @@
       '<div class="ul-head">' +
       '<div class="ul-logo"><span class="ul-logo-icon">' + icon('palette', 14) + '</span>' +
       '<span class="ul-logo-text">UI Lab</span><span class="ul-logo-ver">v0.9</span></div>' +
-      '<button class="ul-release-btn" id="ul-release" hidden data-act="release" title="Release selection (Esc)">' + icon('deselect', 13) + 'Release</button>' +
-      '<span class="ul-tag">dev</span>' +
+      '<button class="ul-release-btn" id="ul-release" hidden data-act="release" title="Release Individual mode">' + icon('deselect', 13) + 'Release</button>' +
       '<button class="ul-x" title="Close">' + icon('close', 17) + '</button></div>' +
+
+      '<div class="ul-about-wrap"><div class="ul-about" id="ul-about">' +
+      '<div class="ul-about-front">' +
+      '<span class="ul-logo-icon" style="width:36px;height:36px;border-radius:9px">' + icon('palette', 20) + '</span>' +
+      '<div class="ul-af-info"><div class="ul-af-title">UI Lab <span style="font-size:10px;font-weight:500;color:#6f7384">v0.9.1</span></div>' +
+      '<div class="ul-af-stats" id="ul-about-stats">Build 20260629 · Single-file · Non-destructive</div>' +
+      '<div class="ul-af-hint">Click this panel for more details</div></div></div>' +
+      '<div class="ul-about-back">' +
+      '<div class="ul-ab-title">Support &amp; Contact</div>' +
+      '<div class="ul-ab-row">' +
+      '<button class="ul-ab-btn" data-about="email">' + icon('mail', 13) + 'Email me</button>' +
+      '<button class="ul-ab-btn" data-about="tip-cashapp">' + icon('payments', 13) + 'Cash App</button>' +
+      '<button class="ul-ab-btn" data-about="tip-btc">' + icon('currency_bitcoin', 13) + 'Bitcoin</button>' +
+      '<button class="ul-ab-btn" data-about="tip-xmr">' + icon('toll', 13) + 'XMR</button>' +
+      '</div><div class="ul-af-hint" style="color:#4a4d5e;margin-top:2px">Click to flip back</div>' +
+      '</div></div></div>' +
+
+      '<button class="ul-scroll-arrow" data-scroll="up">' + icon('keyboard_arrow_up', 14) + '</button>' +
       '<div class="ul-body">' +
 
       '<div class="ul-seg"><button data-mode="global" class="on">Global</button>' +
@@ -1051,9 +1084,42 @@
       '<div class="ul-note">Hotkey: <b>' + L.hotkey + '</b> toggles UI Lab. Settings here persist across Reset / Disable.</div>' +
       '</div></div>' +
 
-      '</div>';
+      '</div>' +
+      '<button class="ul-scroll-arrow" data-scroll="down">' + icon('keyboard_arrow_down', 14) + '</button>';
 
     document.body.appendChild(panel);
+
+    // scroll arrows
+    panel.querySelectorAll('[data-scroll]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var body = panel.querySelector('.ul-body');
+        if (body) body.scrollBy({ top: b.getAttribute('data-scroll') === 'up' ? -200 : 200, behavior: 'smooth' });
+      });
+    });
+
+    // about card flip
+    var aboutCard = panel.querySelector('#ul-about');
+    if (aboutCard) {
+      aboutCard.addEventListener('click', function (e) {
+        if (e.target.closest('[data-about]')) return;
+        aboutCard.classList.toggle('flipped');
+      });
+      aboutCard.querySelectorAll('[data-about]').forEach(function (b) {
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var act = b.getAttribute('data-about');
+          if (act === 'email') window.open('mailto:warwick.bartrum@outlook.com', '_blank');
+          else if (act === 'tip-cashapp' || act === 'tip-btc' || act === 'tip-xmr') showTipQR(act);
+        });
+      });
+      // populate stats
+      var statsEl = panel.querySelector('#ul-about-stats');
+      if (statsEl) {
+        var secCount = panel.querySelectorAll('.ul-sec').length;
+        var sliderCount = panel.querySelectorAll('input[type=range]').length;
+        statsEl.textContent = 'Build 20260629 · ' + secCount + ' sections · ' + sliderCount + ' controls · Non-destructive';
+      }
+    }
 
     // hidden inputs (created fresh; image picker is rebuilt per use, see indAction)
     fileInput = mkFileInput('image/*', function (f) {
@@ -1169,7 +1235,7 @@
         else if (act === 'save') saveFile();
         else if (act === 'undo') undo();
         else if (act === 'redo') redo();
-        else if (act === 'release') deselectElement();
+        else if (act === 'release') { deselectElement(); setMode('global'); }
         else if (act === 'reset') { pushHistory(); S = clone(BASE); blend = 1; selectedPreset = null; teardown(); apply(); toast('Reset to baseline'); }
         else if (act === 'disable') { teardown(); close(); toast('Lab disabled — app pristine'); }
         else if (act === 'copy') {
@@ -1564,6 +1630,22 @@
       renderUserPresets(); refreshPresetOptions();
       toast('Look loaded');
     } catch (e) { toast('Could not read that file'); }
+  }
+
+  var TIP_QR = { 'tip-cashapp': '', 'tip-btc': '', 'tip-xmr': '' };
+  var TIP_LABELS = { 'tip-cashapp': 'Cash App — Tip $5', 'tip-btc': 'Bitcoin — Tip $5', 'tip-xmr': 'XMR (Monero) — Tip $5' };
+  function showTipQR(key) {
+    var existing = document.getElementById('uilab-tipqr');
+    if (existing) existing.remove();
+    var el = document.createElement('div'); el.id = 'uilab-tipqr';
+    el.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:100001;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center';
+    var qrSrc = TIP_QR[key];
+    el.innerHTML = '<div style="background:#15161c;border:1px solid #2a2c34;border-radius:14px;padding:24px;text-align:center;max-width:320px;box-shadow:0 8px 40px rgba(0,0,0,.6)">' +
+      '<div style="font:600 14px Inter,system-ui,sans-serif;color:#eceef5;margin-bottom:12px">' + (TIP_LABELS[key] || 'Tip') + '</div>' +
+      (qrSrc ? '<img src="' + qrSrc + '" style="width:220px;height:220px;border-radius:8px;background:#fff;padding:8px">' : '<div style="width:220px;height:220px;border-radius:8px;background:#1e2028;display:flex;align-items:center;justify-content:center;color:#6f7384;font:500 12px Inter,sans-serif;margin:0 auto">QR code coming soon</div>') +
+      '<div style="margin-top:12px"><button style="background:#2a2c34;border:1px solid #3a3c46;color:#cfd2dd;border-radius:8px;padding:6px 20px;cursor:pointer;font:500 12px Inter,sans-serif">Close</button></div></div>';
+    el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('button')) el.remove(); });
+    document.body.appendChild(el);
   }
 
   function toast(msg) {
