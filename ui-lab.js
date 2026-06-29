@@ -711,11 +711,11 @@
     /* paint-bucket fill tool */
     '.ul-icobtn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;background:#1d1f27;border:1px solid #2e313c;color:#aeb3c2;border-radius:5px;cursor:pointer;flex-shrink:0;padding:0}' +
     '.ul-icobtn:hover{background:#262934;color:#fff;border-color:#3b4ad0}' +
-    '.ul-icobtn.on{background:#b4751f;border-color:#ffb454;color:#fff}' +
+    '.ul-icobtn.on{background:#13a85a;border-color:#2bff88;color:#fff}' +
     '.ul-icobtn svg{width:14px;height:14px;display:block}' +
     'body.uilab-filling,body.uilab-filling *{cursor:crosshair!important}' +
-    '#uilab-fill-box{position:fixed;z-index:99990;pointer-events:none;border:2px solid #ffb454;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 14px rgba(255,180,84,.55);background:rgba(255,180,84,.1);transition:all .04s linear;display:none}' +
-    '#uilab-fill-box .tag{position:absolute;top:-18px;left:-2px;background:#ffb454;color:#3a1d04;font:600 9px Inter,sans-serif;padding:1px 6px;border-radius:4px;white-space:nowrap}' +
+    '#uilab-fill-box{position:fixed;z-index:99990;pointer-events:none;border:2px solid #2bff88;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 14px rgba(43,255,136,.55);background:rgba(43,255,136,.1);transition:all .04s linear;display:none}' +
+    '#uilab-fill-box .tag{position:absolute;top:-18px;left:-2px;background:#2bff88;color:#04210f;font:600 9px Inter,sans-serif;padding:1px 6px;border-radius:4px;white-space:nowrap}' +
     /* Google Material Symbols icon font + icon picker */
     '.ms{font-family:"Material Symbols Outlined";font-weight:400;font-style:normal;font-size:16px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;-webkit-font-feature-settings:"liga";font-feature-settings:"liga";-webkit-font-smoothing:antialiased;vertical-align:middle}' +
     '.ul-act .ms,.ul-btn .ms{font-size:15px;margin-right:2px}' +
@@ -732,12 +732,12 @@
     '.ul-menu button:hover{background:#262934;color:#fff}' +
     /* "Lab Settings" — UI Lab's own settings, visually distinct from theming
      * sections (amber accent vs the usual blue) so they can't be confused. */
-    '.ul-sec.ul-labsec{background:linear-gradient(180deg,rgba(255,180,84,0.05),transparent 60%);border-top:1px solid #4a3a1f;margin-top:6px;border-radius:6px;padding-left:9px;padding-right:9px}' +
-    '.ul-sec.ul-labsec h4{color:#ffb454}' +
-    '.ul-sec.ul-labsec .ul-sub{color:#a3825d}' +
-    '.ul-sec.ul-labsec input[type=range]{accent-color:#ffb454}' +
-    '.ul-sec.ul-labsec .ul-num:focus{border-color:#ffb454}' +
-    '.ul-sec.ul-labsec .ul-sw.on{background:#b4751f}' +
+    '.ul-sec.ul-labsec{background:linear-gradient(180deg,rgba(43,255,136,0.05),transparent 60%);border-top:1px solid #1f4a2f;margin-top:6px;border-radius:6px;padding-left:9px;padding-right:9px}' +
+    '.ul-sec.ul-labsec h4{color:#2bff88}' +
+    '.ul-sec.ul-labsec .ul-sub{color:#7a9d8a}' +
+    '.ul-sec.ul-labsec input[type=range]{accent-color:#2bff88}' +
+    '.ul-sec.ul-labsec .ul-num:focus{border-color:#2bff88}' +
+    '.ul-sec.ul-labsec .ul-sw.on{background:#13a85a}' +
     '.uilab-inserted{box-sizing:border-box}';
 
   /* ---- control builders -------------------------------------------------- */
