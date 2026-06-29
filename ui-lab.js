@@ -36,7 +36,17 @@
     gradient: ['.pc-ico', '.tb-btn', '.nav-toolbar', '.nav-wrap', '.nav-arrow',
       '.ch-link', '.split-panel.is-top', '.view-btn.active'],
     // surfaces made transparent so an inserted background asset shows through
-    bgSurfaces: ['#app', '#body', '#main', '#chart-area']
+    bgSurfaces: ['#app', '#body', '#main', '#chart-area'],
+    // elements that get the active/glow ring (kept solid all the way around)
+    glowTargets: ['.preset-card.active', '.ch-item.glow'],
+    glowTargetsBtn: ['.view-btn.active'],
+    glowTargetsPanel: ['.split-panel.is-top'],
+    // non-scrolling ancestors whose clipping cuts the soft outer bloom — these
+    // are un-clipped (only while glow is active) so the halo isn't cut off.
+    // NB: deliberately excludes scroll containers (e.g. .sidebar-scroll) since
+    // overflow:visible there would break scrolling — the inset ring already
+    // guarantees the glow is solid all the way around regardless of clipping.
+    glowClip: ['.pc-body', '.channel-list', '.menu-pop']
   }, CFG.sel || {});
 
   /* curated open-source / free asset libraries (open in a new tab) */
@@ -56,16 +66,18 @@
   /* ---- baseline (what the app ships with) -------------------------------- */
   var BASE = {
     radius: 11, density: 1, shadow: 1, glow: 1, gradients: true, borderW: 1,
-    scale: 1, fontFamily: '',
+    scale: 1, fontFamily: '', loadedFonts: [],
     hueRotate: 0, saturate: 1, contrast: 1, brightness: 1, blur: 0, invert: 0,
-    scanlines: false, noise: false, vignette: false, animateAccent: false,
-    scanlinesAmt: 0.4, noiseAmt: 0.15, vignetteAmt: 0.55, animateAccentAmt: 1,
+    fxBypass: false, sfxBypass: false,
+    // texture overlays — intensity only; >0 = on (slider hard-left = off)
+    scanlinesAmt: 0, noiseAmt: 0, vignetteAmt: 0, animateAccentAmt: 0,
     paletteOn: false, h: 232, s: 30, l: 8,
     accent: '', accent2: '', sidebarW: 248,
+    fillOn: false, fillColor: '#15161c', textColor: '',
     bgImage: '', bgFit: 'cover', bgOpacity: 1, bgScrim: 0, bgBlur: 0,
-    // special effects
-    neon: false, chroma: 0, rainbow: false, glitch: false,
-    crt: false, grain: false, sweep: false, pulse: false
+    // special effects — intensity only; >0 = on (slider hard-left = off)
+    neonAmt: 0, chroma: 0, rainbowAmt: 0, glitchAmt: 0, crtAmt: 0, grainAmt: 0,
+    sweepAmt: 0, pulseAmt: 0
   };
 
   function rootVar(n) {
@@ -76,7 +88,7 @@
   BASE.accent2 = rootVar('--accent2') || BASE.accent;
   BASE.sidebarW = parseInt(rootVar('--sidebar-w'), 10) || 248;
 
-  /* ---- presets ----------------------------------------------------------- */
+  /* ---- presets (20) ------------------------------------------------------ */
   var PRESETS = {
     'Default': {},
     'Clean': { radius: 6, density: 0.94, shadow: 0, glow: 0, gradients: false,
@@ -92,7 +104,41 @@
       saturate: 1.25 },
     'Synthwave': { radius: 12, glow: 1.8, shadow: 1.6, paletteOn: true,
       h: 285, s: 50, l: 9, accent: '#ff4fa3', accent2: '#7a4af8',
-      hueRotate: 0, saturate: 1.3, vignette: true, scanlines: true }
+      saturate: 1.3, vignetteAmt: 0.5, scanlinesAmt: 0.3 },
+    'Midnight': { radius: 10, paletteOn: true, h: 220, s: 35, l: 6,
+      accent: '#4f7cff', accent2: '#7aa2ff', glow: 0.8, shadow: 1.2 },
+    'Graphite': { radius: 6, paletteOn: true, h: 220, s: 4, l: 12,
+      accent: '#9aa3b2', accent2: '#9aa3b2', glow: 0, gradients: false, shadow: 0.6 },
+    'Nord': { radius: 9, paletteOn: true, h: 215, s: 18, l: 14,
+      accent: '#88c0d0', accent2: '#81a1c1', glow: 0.5, shadow: 0.9 },
+    'Dracula': { radius: 10, paletteOn: true, h: 265, s: 22, l: 11,
+      accent: '#bd93f9', accent2: '#ff79c6', glow: 1.1, shadow: 1.2 },
+    'Solarized': { radius: 8, paletteOn: true, h: 195, s: 25, l: 9,
+      accent: '#268bd2', accent2: '#2aa198', glow: 0.6 },
+    'Matrix': { radius: 2, density: 0.92, paletteOn: true, h: 135, s: 30, l: 4,
+      accent: '#39ff14', accent2: '#00cc44', glow: 1.6, gradients: false,
+      fontFamily: 'ui-monospace, "Cascadia Code", Consolas, monospace',
+      scanlinesAmt: 0.25 },
+    'Amber CRT': { radius: 3, paletteOn: true, h: 35, s: 35, l: 6,
+      accent: '#ffb000', accent2: '#ff8c00', glow: 1.3,
+      scanlinesAmt: 0.3, vignetteAmt: 0.5,
+      fontFamily: 'ui-monospace, Consolas, monospace' },
+    'Ocean': { radius: 12, paletteOn: true, h: 200, s: 40, l: 10,
+      accent: '#22d3ee', accent2: '#3b82f6', glow: 1.0, shadow: 1.3 },
+    'Forest': { radius: 10, paletteOn: true, h: 150, s: 28, l: 9,
+      accent: '#34d399', accent2: '#10b981', glow: 0.7, shadow: 1.1 },
+    'Sunset': { radius: 14, paletteOn: true, h: 20, s: 35, l: 10,
+      accent: '#fb7185', accent2: '#f59e0b', glow: 1.2, shadow: 1.4, gradients: true },
+    'Mono': { radius: 4, paletteOn: true, h: 0, s: 0, l: 11,
+      accent: '#cccccc', accent2: '#888888', glow: 0, gradients: false, shadow: 0.5 },
+    'Cyberpunk': { radius: 6, paletteOn: true, h: 300, s: 45, l: 7,
+      accent: '#fde047', accent2: '#22d3ee', glow: 2.2, neonAmt: 0.8,
+      chroma: 1.5, saturate: 1.2 },
+    'Vaporwave': { radius: 16, paletteOn: true, h: 280, s: 40, l: 12,
+      accent: '#ff6ad5', accent2: '#8be9fd', glow: 1.6, gradients: true,
+      vignetteAmt: 0.4, saturate: 1.15 },
+    'Crimson': { radius: 8, paletteOn: true, h: 350, s: 35, l: 8,
+      accent: '#ef4444', accent2: '#f87171', glow: 1.2, shadow: 1.3 }
   };
 
   /* ---- state ------------------------------------------------------------- */
@@ -117,8 +163,31 @@
     if (isNaN(n)) return '91,107,248';
     return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
   }
+  function clampNum(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function hexArr(h) { var s = hexToRgb(h).split(','); return [+s[0], +s[1], +s[2]]; }
+  function arrHex(a) { return '#' + a.map(function (n) { return ('0' + clampNum(Math.round(n), 0, 255).toString(16)).slice(-2); }).join(''); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function lerpHex(a, b, t) { var x = hexArr(a), y = hexArr(b); return arrHex([lerp(x[0], y[0], t), lerp(x[1], y[1], t), lerp(x[2], y[2], t)]); }
+  function lighten(hex, t) { return lerpHex(hex, '#ffffff', t); }
+  function luminance(hex) { var a = hexArr(hex); return (0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2]) / 255; }
+  function hexToHsv(hex) {
+    var a = hexArr(hex), r = a[0] / 255, g = a[1] / 255, b = a[2] / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+    if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+    return { h: h, s: mx ? d / mx : 0, v: mx };
+  }
+  function hsvToHex(h, s, v) {
+    var c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c, r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+    return arrHex([(r + m) * 255, (g + m) * 255, (b + m) * 255]);
+  }
 
   /* ---- apply (variables) ------------------------------------------------- */
+  var PAL_VARS = ['--bg0', '--bg1', '--bg2', '--bg3', '--bg4', '--border', '--border2',
+    '--panel', '--panel-edge', '--text1', '--text2', '--text3',
+    '--steel1', '--steel2', '--steel-edge'];
+
   function applyVars() {
     var r = document.documentElement.style;
     var ac = S.accent || BASE.accent, ac2 = S.accent2 || ac, rgb = hexToRgb(ac);
@@ -127,8 +196,30 @@
     r.setProperty('--accent-bg', 'rgba(' + rgb + ',0.12)');
     r.setProperty('--accent-border', 'rgba(' + rgb + ',0.3)');
     r.setProperty('--sidebar-w', px(S.sidebarW));
+    // animation intensity helpers (consumed by keyframes)
+    r.setProperty('--uilab-gl', (2 * (S.glitchAmt == null ? 1 : S.glitchAmt)) + 'px');
+    r.setProperty('--uilab-pulse', (S.pulseAmt == null ? 1 : S.pulseAmt));
 
-    if (S.paletteOn) {
+    if (S.fillOn && S.fillColor) {
+      // flat single-color fill across all surfaces (a quick alternative to the palette)
+      var fc = S.fillColor;
+      r.setProperty('--bg0', fc);
+      r.setProperty('--bg1', lighten(fc, 0.03));
+      r.setProperty('--bg2', lighten(fc, 0.06));
+      r.setProperty('--bg3', lighten(fc, 0.10));
+      r.setProperty('--bg4', lighten(fc, 0.14));
+      r.setProperty('--panel', lighten(fc, 0.02));
+      r.setProperty('--panel-edge', lighten(fc, 0.16));
+      r.setProperty('--border', lighten(fc, 0.18));
+      r.setProperty('--border2', lighten(fc, 0.26));
+      r.setProperty('--steel1', lighten(fc, 0.18));
+      r.setProperty('--steel2', lighten(fc, 0.01));
+      r.setProperty('--steel-edge', lighten(fc, 0.22));
+      var t1 = S.textColor || (luminance(fc) > 0.5 ? '#161616' : '#e8eaf2');
+      r.setProperty('--text1', t1);
+      r.setProperty('--text2', lerpHex(t1, fc, 0.32));
+      r.setProperty('--text3', lerpHex(t1, fc, 0.52));
+    } else if (S.paletteOn) {
       var h = S.h, s = S.s, l = S.l;
       r.setProperty('--bg0', hsl(h, s, l));
       r.setProperty('--bg1', hsl(h, s, l + 1.4));
@@ -139,16 +230,15 @@
       r.setProperty('--border2', hsl(h, s + 6, l + 13));
       r.setProperty('--panel', hsl(h, s, l + 2));
       r.setProperty('--panel-edge', hsl(h, s + 6, l + 11));
-      r.setProperty('--text1', hsl(h, s * 0.4, 84));
+      r.setProperty('--text1', S.textColor || hsl(h, s * 0.4, 84));
       r.setProperty('--text2', hsl(h, s * 0.35, 62));
       r.setProperty('--text3', hsl(h, s * 0.3, 44));
       r.setProperty('--steel1', hsl(h, s + 4, l + 8));
       r.setProperty('--steel2', hsl(h, s, l + 1));
       r.setProperty('--steel-edge', hsl(h, s + 8, l + 14));
     } else {
-      ['--bg0', '--bg1', '--bg2', '--bg3', '--bg4', '--border', '--border2',
-        '--panel', '--panel-edge', '--text1', '--text2', '--text3',
-        '--steel1', '--steel2', '--steel-edge'].forEach(function (v) { r.removeProperty(v); });
+      PAL_VARS.forEach(function (v) { r.removeProperty(v); });
+      if (S.textColor) r.setProperty('--text1', S.textColor);
     }
   }
 
@@ -181,17 +271,31 @@
         css += '.menu-pop{box-shadow:0 ' + px(6 * s) + ' ' + px(26 * s) + ' rgba(0,0,0,' + Math.min(0.85, 0.6 * s).toFixed(2) + ')!important}';
       }
     }
+    /* ---- accent glow ----
+     * The ring is drawn with an INSET box-shadow so it sits inside the element's
+     * border-box and can never be clipped by an overflow:hidden ancestor — it is
+     * always solid all the way around. A modest outer bloom is added on top, and
+     * the clipping ancestors are un-clipped (only while glow is active) so the
+     * soft halo shows fully. Intensity is capped so a bright accent at glow 6
+     * doesn't blow out. */
     if (S.glow !== 1) {
-      var g = S.glow, rgb = hexToRgb(S.accent || BASE.accent);
+      var g = S.glow, grgb = hexToRgb(S.accent || BASE.accent);
       if (g === 0) {
-        css += '.view-btn.active{box-shadow:none!important}';
-        css += '.preset-card.active,.ch-item.glow,.split-panel.is-top{box-shadow:0 0 0 1px var(--accent-border)!important}';
-        css += '.tb-btn:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,0.06)!important}';
+        css += SEL.glowTargetsBtn.join(',') + '{box-shadow:none!important}';
+        css += SEL.glowTargets.concat(SEL.glowTargetsPanel).join(',') +
+          '{box-shadow:inset 0 0 0 1px var(--accent-border)!important}';
       } else {
-        css += '.preset-card.active{box-shadow:0 0 0 1px var(--accent-border),0 0 ' + px(12 * g) + ' rgba(' + rgb + ',' + (0.25 * g).toFixed(2) + ')!important}';
-        css += '.ch-item.glow{box-shadow:0 0 0 1px var(--accent-border),0 0 ' + px(12 * g) + ' rgba(' + rgb + ',' + (0.28 * g).toFixed(2) + ')!important}';
-        css += '.split-panel.is-top{box-shadow:0 0 0 1px var(--accent-border),0 0 ' + px(16 * g) + ' rgba(' + rgb + ',' + (0.22 * g).toFixed(2) + ')!important}';
-        css += '.view-btn.active{box-shadow:0 1px ' + px(4 * g) + ' rgba(' + rgb + ',' + (0.4 * g).toFixed(2) + ')!important}';
+        var ringA = Math.min(0.95, 0.4 + 0.09 * g);
+        var bloomA = Math.min(0.85, 0.16 + 0.11 * g);
+        var blur = Math.min(22, 5 + 3.4 * g);
+        var ring = 'inset 0 0 0 1px rgba(' + grgb + ',' + ringA.toFixed(2) + ')';
+        var innerGlow = 'inset 0 0 ' + px(blur * 0.55) + ' rgba(' + grgb + ',' + (bloomA * 0.45).toFixed(2) + ')';
+        var outerGlow = '0 0 ' + px(blur) + ' rgba(' + grgb + ',' + bloomA.toFixed(2) + ')';
+        css += SEL.glowTargets.join(',') + '{box-shadow:' + ring + ',' + innerGlow + ',' + outerGlow + '!important}';
+        css += SEL.glowTargetsPanel.join(',') + '{box-shadow:' + ring + ',' + outerGlow + '!important}';
+        css += SEL.glowTargetsBtn.join(',') + '{box-shadow:' + ring + ',0 1px ' + px(4 * g) + ' rgba(' + grgb + ',' + bloomA.toFixed(2) + ')!important}';
+        // un-clip the glow path so the outer bloom isn't cut off at the edges
+        if (SEL.glowClip.length) css += SEL.glowClip.join(',') + '{overflow:visible!important}';
       }
     }
     if (!S.gradients)
@@ -200,30 +304,42 @@
       css += '#app{position:relative;z-index:1}';
       css += SEL.bgSurfaces.join(',') + '{background-color:transparent!important;background-image:none!important}';
     }
-    if (S.fontFamily) css += '#app{font-family:' + S.fontFamily + '!important}';
 
-    /* ---- special effects ---- */
-    if (S.neon) {
-      css += '.panel-card,.view-btn-group,.menu-pop{box-shadow:0 0 0 1px var(--accent-border),0 0 14px var(--accent-bg),inset 0 0 12px rgba(0,0,0,0.4)!important;border-color:var(--accent)!important}';
-      css += '.pc-title,.header-logo{text-shadow:0 0 8px var(--accent)}';
+    /* ---- special effects (skipped when bypassed; >0 = on) ---- */
+    if (!S.sfxBypass) {
+      if (S.neonAmt > 0) {
+        var na = S.neonAmt;
+        css += '.panel-card,.view-btn-group,.menu-pop{box-shadow:0 0 0 1px var(--accent-border),0 0 ' + px(14 * na) + ' var(--accent-bg),inset 0 0 ' + px(12 * na) + ' rgba(0,0,0,0.4)!important;border-color:var(--accent)!important}';
+        css += '.pc-title,.header-logo{text-shadow:0 0 ' + px(8 * na) + ' var(--accent)}';
+      }
+      if (S.pulseAmt > 0) css += '.preset-card.active,.ch-item.glow,.view-btn.active{animation:uilab-pulse 1.8s ease-in-out infinite}';
     }
-    if (S.pulse) css += '.preset-card.active,.ch-item.glow,.view-btn.active{animation:uilab-pulse 1.8s ease-in-out infinite}';
 
+    /* ---- #app block: scale, filters, animations, font ---- */
     var app = [];
+    // UI scale uses `zoom`: it reflows layout so nothing overflows or clips.
+    // (transform:scale leaves an oversized layout box -> scrollbars/artifacts,
+    // and would also make #app a containing block for the app's fixed overlays.)
     if (S.scale !== 1) app.push('zoom:' + S.scale);
     var f = [];
-    if (S.hueRotate) f.push('hue-rotate(' + S.hueRotate + 'deg)');
-    if (S.saturate !== 1) f.push('saturate(' + S.saturate + ')');
-    if (S.contrast !== 1) f.push('contrast(' + S.contrast + ')');
-    if (S.brightness !== 1) f.push('brightness(' + S.brightness + ')');
-    if (S.blur) f.push('blur(' + S.blur + 'px)');
-    if (S.invert) f.push('invert(' + S.invert + ')');
-    if (S.chroma) f.push('drop-shadow(' + S.chroma + 'px 0 rgba(255,0,40,0.6)) drop-shadow(-' + S.chroma + 'px 0 rgba(0,220,255,0.6))');
+    if (!S.fxBypass) {
+      if (S.hueRotate) f.push('hue-rotate(' + S.hueRotate + 'deg)');
+      if (S.saturate !== 1) f.push('saturate(' + S.saturate + ')');
+      if (S.contrast !== 1) f.push('contrast(' + S.contrast + ')');
+      if (S.brightness !== 1) f.push('brightness(' + S.brightness + ')');
+      if (S.blur) f.push('blur(' + S.blur + 'px)');
+      if (S.invert) f.push('invert(' + S.invert + ')');
+    }
+    if (!S.sfxBypass && S.chroma)
+      f.push('drop-shadow(' + S.chroma + 'px 0 rgba(255,0,40,0.6)) drop-shadow(-' + S.chroma + 'px 0 rgba(0,220,255,0.6))');
     if (f.length) app.push('filter:' + f.join(' '));
     var anims = [];
-    if (S.rainbow) anims.push('uilab-rainbow 7s linear infinite');
-    if (S.glitch) anims.push('uilab-glitch 1.6s steps(2,end) infinite');
+    if (!S.sfxBypass) {
+      if (S.rainbowAmt > 0) anims.push('uilab-rainbow ' + (7 / S.rainbowAmt).toFixed(2) + 's linear infinite');
+      if (S.glitchAmt > 0) anims.push('uilab-glitch ' + (1.6 / S.glitchAmt).toFixed(2) + 's steps(2,end) infinite');
+    }
     if (anims.length) app.push('animation:' + anims.join(','));
+    if (S.fontFamily) app.push('font-family:' + S.fontFamily);
     if (app.length) css += '#app{' + app.join(';') + '}';
     return css;
   }
@@ -238,9 +354,10 @@
   }
   var NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E\")";
   function applyOverlays() {
-    overlay('uilab-scan', S.scanlines, 'background:repeating-linear-gradient(0deg,#000 0px,#000 1px,transparent 1px,transparent 3px);mix-blend-mode:multiply;opacity:' + S.scanlinesAmt);
-    overlay('uilab-noise', S.noise, 'background-image:' + NOISE + ';mix-blend-mode:overlay;opacity:' + S.noiseAmt);
-    overlay('uilab-vig', S.vignette, 'background:radial-gradient(ellipse at center,transparent 55%,#000 100%);opacity:' + S.vignetteAmt);
+    var fx = !S.fxBypass;
+    overlay('uilab-scan', fx && S.scanlinesAmt > 0, 'background:repeating-linear-gradient(0deg,#000 0px,#000 1px,transparent 1px,transparent 3px);mix-blend-mode:multiply;opacity:' + Math.min(1, S.scanlinesAmt));
+    overlay('uilab-noise', fx && S.noiseAmt > 0, 'background-image:' + NOISE + ';mix-blend-mode:overlay;opacity:' + Math.min(1, S.noiseAmt));
+    overlay('uilab-vig', fx && S.vignetteAmt > 0, 'background:radial-gradient(ellipse at center,transparent 55%,#000 100%);opacity:' + Math.min(1, S.vignetteAmt));
   }
 
   /* ---- special-effects keyframes (injected once) ------------------------- */
@@ -249,8 +366,8 @@
     var k = document.createElement('style'); k.id = 'uilab-keyframes';
     k.textContent =
       '@keyframes uilab-rainbow{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(360deg)}}' +
-      '@keyframes uilab-glitch{0%,100%{transform:translate(0,0)}20%{transform:translate(-2px,1px)}40%{transform:translate(2px,-1px)}60%{transform:translate(-1px,-1px)}80%{transform:translate(1px,1px)}}' +
-      '@keyframes uilab-pulse{0%,100%{box-shadow:0 0 0 1px var(--accent-border),0 0 6px var(--accent-bg)}50%{box-shadow:0 0 0 1px var(--accent),0 0 20px var(--accent)}}' +
+      '@keyframes uilab-glitch{0%,100%{transform:translate(0,0)}20%{transform:translate(calc(var(--uilab-gl,2px) * -1),calc(var(--uilab-gl,2px) * 0.5))}40%{transform:translate(var(--uilab-gl,2px),calc(var(--uilab-gl,2px) * -0.5))}60%{transform:translate(calc(var(--uilab-gl,2px) * -0.5),calc(var(--uilab-gl,2px) * -0.5))}80%{transform:translate(calc(var(--uilab-gl,2px) * 0.5),calc(var(--uilab-gl,2px) * 0.5))}}' +
+      '@keyframes uilab-pulse{0%,100%{box-shadow:0 0 0 1px var(--accent-border),0 0 6px var(--accent-bg)}50%{box-shadow:0 0 0 1px var(--accent),0 0 calc(20px * var(--uilab-pulse,1)) var(--accent)}}' +
       '@keyframes uilab-flicker{0%,100%{opacity:.10}50%{opacity:.16}52%{opacity:.07}}' +
       '@keyframes uilab-grain{0%{transform:translate(0,0)}25%{transform:translate(-4%,2%)}50%{transform:translate(3%,-3%)}75%{transform:translate(-2%,4%)}100%{transform:translate(0,0)}}' +
       '@keyframes uilab-sweep{0%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(220%) skewX(-18deg)}}';
@@ -260,15 +377,32 @@
   /* ---- special-effects overlays (CRT / grain / light sweep) -------------- */
   function applyFx() {
     ensureKeyframes();
-    overlay('uilab-crt', S.crt, 'background:repeating-linear-gradient(0deg,rgba(0,0,0,0.22) 0px,rgba(0,0,0,0.22) 1px,transparent 1px,transparent 3px),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,0.6) 100%);mix-blend-mode:multiply;animation:uilab-flicker .12s steps(2) infinite');
-    overlay('uilab-grain', S.grain, 'background-image:' + NOISE + ';background-size:180px;opacity:0.10;mix-blend-mode:overlay;animation:uilab-grain .5s steps(3) infinite');
+    var on = !S.sfxBypass;
+    overlay('uilab-crt', on && S.crtAmt > 0, 'background:repeating-linear-gradient(0deg,rgba(0,0,0,0.22) 0px,rgba(0,0,0,0.22) 1px,transparent 1px,transparent 3px),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,0.6) 100%);mix-blend-mode:multiply;opacity:' + Math.min(1, S.crtAmt) + ';animation:uilab-flicker .12s steps(2) infinite');
+    overlay('uilab-grain', on && S.grainAmt > 0, 'background-image:' + NOISE + ';background-size:180px;opacity:' + Math.min(1, 0.18 * S.grainAmt).toFixed(3) + ';mix-blend-mode:overlay;animation:uilab-grain .5s steps(3) infinite');
     var sw = document.getElementById('uilab-sweep');
-    if (S.sweep && !sw) {
-      sw = document.createElement('div'); sw.id = 'uilab-sweep';
+    if (on && S.sweepAmt > 0) {
+      if (!sw) {
+        sw = document.createElement('div'); sw.id = 'uilab-sweep';
+        document.body.appendChild(sw);
+      }
       sw.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:40%;pointer-events:none;z-index:90001;' +
+        'opacity:' + Math.min(1, S.sweepAmt) + ';' +
         'background:linear-gradient(90deg,transparent,rgba(255,255,255,0.10),transparent);animation:uilab-sweep 4.5s ease-in-out infinite';
-      document.body.appendChild(sw);
-    } else if (!S.sweep && sw) { sw.remove(); }
+    } else if (sw) { sw.remove(); }
+  }
+
+  /* ---- loaded fonts ------------------------------------------------------ */
+  function ensureFonts() {
+    (S.loadedFonts || []).forEach(function (f) {
+      var id = 'uilab-font-' + f.family.replace(/[^a-z0-9]/gi, '');
+      if (document.getElementById(id)) return;
+      var link = document.createElement('link');
+      link.id = id; link.rel = 'stylesheet';
+      link.href = f.url || ('https://fonts.googleapis.com/css2?family=' +
+        encodeURIComponent(f.family).replace(/%20/g, '+') + ':wght@300;400;500;600;700&display=swap');
+      document.head.appendChild(link);
+    });
   }
 
   /* ---- inserted background asset ----------------------------------------- */
@@ -294,17 +428,18 @@
   /* ---- animated accent --------------------------------------------------- */
   var accentTimer = null;
   function applyAnim() {
-    if (S.animateAccent && !accentTimer) {
+    var want = S.animateAccentAmt > 0 && !S.fxBypass;
+    if (want && !accentTimer) {
       var hue = 0;
       accentTimer = setInterval(function () {
         hue = (hue + 2) % 360;
-        var sat = Math.round(85 * (S.animateAccentAmt == null ? 1 : S.animateAccentAmt));
+        var sat = Math.round(85 * Math.min(1, S.animateAccentAmt));
         var c = 'hsl(' + hue + ',' + sat + '%,65%)';
         document.documentElement.style.setProperty('--accent', c);
-        document.documentElement.style.setProperty('--accent-bg', c.replace(')', ' / 0.12)').replace('hsl', 'hsl'));
+        document.documentElement.style.setProperty('--accent-bg', 'hsl(' + hue + ',' + sat + '%,65% / 0.12)');
         document.documentElement.style.setProperty('--accent-border', 'hsl(' + hue + ',85%,65% / 0.4)');
       }, 60);
-    } else if (!S.animateAccent && accentTimer) {
+    } else if (!want && accentTimer) {
       clearInterval(accentTimer); accentTimer = null; applyVars();
     }
   }
@@ -320,6 +455,7 @@
     return styleEl;
   }
   function apply() {
+    ensureFonts();
     applyVars();
     ensureStyle().textContent = buildCSS();
     applyOverlays();
@@ -334,28 +470,28 @@
   function teardown() {
     var r = document.documentElement.style;
     ['--accent', '--accent2', '--accent-bg', '--accent-border', '--sidebar-w',
-      '--bg0', '--bg1', '--bg2', '--bg3', '--bg4', '--border', '--border2',
-      '--panel', '--panel-edge', '--text1', '--text2', '--text3',
-      '--steel1', '--steel2', '--steel-edge'].forEach(function (v) { r.removeProperty(v); });
+      '--uilab-gl', '--uilab-pulse'].concat(PAL_VARS).forEach(function (v) { r.removeProperty(v); });
     if (styleEl) styleEl.textContent = '';
     ['uilab-scan', 'uilab-noise', 'uilab-vig', 'uilab-bg', 'uilab-bg-scrim',
       'uilab-crt', 'uilab-grain', 'uilab-sweep'].forEach(function (id) {
       var e = document.getElementById(id); if (e) e.remove();
     });
+    Array.prototype.slice.call(document.querySelectorAll('link[id^="uilab-font-"]')).forEach(function (n) { n.remove(); });
     if (accentTimer) { clearInterval(accentTimer); accentTimer = null; }
     restoreIndividual();
   }
 
   /* ===================== PANEL UI ======================================== */
-  var panel, fileInput, indFile, mounted = false;
-  var history = [], mode = 'global', selectedPreset = null,
+  var panel, fileInput, loadInput, mounted = false;
+  var history = [], redoStack = [], mode = 'global', selectedPreset = null,
     blend = 1, blendBase = null, blendTarget = null,
     selectedEl = null, origStyles = [], pickBox = null, pickDot = null,
+    indMap = (typeof WeakMap !== 'undefined' ? new WeakMap() : null),
     UPKEY = (CFG.presetsKey || 'uilab:presets'),
     locks = { accent: false, dark: false, hue: false, surfaces: false, shape: false };
 
   var PANEL_CSS =
-    '#uilab-panel{position:fixed;top:0;right:0;width:312px;height:100vh;z-index:99999;' +
+    '#uilab-panel{position:fixed;top:0;right:0;width:320px;height:100vh;z-index:99999;' +
     'background:#15161c;border-left:1px solid #2a2c34;color:#cfd2dd;' +
     'font:12px/1.4 "Inter",system-ui,sans-serif;display:flex;flex-direction:column;' +
     'box-shadow:-8px 0 30px rgba(0,0,0,0.5);transform:translateX(100%);transition:transform .22s ease}' +
@@ -366,19 +502,26 @@
     '.ul-tag{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#7e8aff;border:1px solid #303a6e;background:#1a1f3a;padding:2px 6px;border-radius:5px}' +
     '.ul-x{background:none;border:none;color:#7c8092;cursor:pointer;font-size:16px;line-height:1;padding:3px 5px;border-radius:5px}' +
     '.ul-x:hover{background:#23252e;color:#fff}' +
-    '.ul-body{flex:1;overflow-y:auto;padding:6px 13px 20px}' +
+    '.ul-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px 13px 32px}' +
     '.ul-body::-webkit-scrollbar{width:9px}.ul-body::-webkit-scrollbar-thumb{background:#2c2f3a;border-radius:5px;border:2px solid #15161c}' +
     '.ul-sec{border-top:1px solid #23252e;padding:10px 0 4px}' +
     '.ul-sec:first-child{border-top:none}' +
-    '.ul-sec h4{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:#6f7384;margin:0 0 8px;cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}' +
-    '.ul-sec h4 . chev{margin-left:auto}' +
+    '.ul-sec h4{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:#6f7384;margin:0 0 3px;cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}' +
+    '.ul-sub{font-size:10px;color:#5d616f;line-height:1.35;margin:0 0 8px}' +
+    '.ul-sec.col .ul-sub{display:none}' +
     '.ul-sec.col .ul-rows{display:none}' +
     '.ul-row{display:flex;align-items:center;gap:8px;margin:0 0 9px}' +
-    '.ul-row label{flex:1;color:#a6aab8;font-size:11px}' +
-    '.ul-row input[type=range]{flex:1.4;accent-color:#6b78f0;height:3px;cursor:pointer}' +
-    '.ul-num{width:42px;text-align:right;color:#dfe2ec;font-size:10.5px;font-variant-numeric:tabular-nums;flex-shrink:0}' +
+    '.ul-row label{flex:1;min-width:0;color:#a6aab8;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    /* fixed slider length so every slider is identical regardless of label/unit */
+    '.ul-row input[type=range]{flex:0 0 104px;accent-color:#6b78f0;height:3px;cursor:pointer}' +
+    '.ul-numwrap{position:relative;flex:0 0 58px;display:flex}' +
+    '.ul-num{width:100%;text-align:right;background:#1d1f27;border:1px solid #313440;color:#dfe2ec;border-radius:5px;padding:3px 17px 3px 5px;font:inherit;font-size:10.5px;font-variant-numeric:tabular-nums;-moz-appearance:textfield}' +
+    '.ul-num::-webkit-outer-spin-button,.ul-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}' +
+    '.ul-num:focus{outline:none;border-color:#3b4ad0}' +
+    /* unit now lives INSIDE the value box, right-aligned */
+    '.ul-unit{position:absolute;right:6px;top:50%;transform:translateY(-50%);color:#6f7384;font-size:9px;pointer-events:none}' +
     '.ul-row input[type=color]{width:30px;height:22px;padding:0;border:1px solid #34373f;border-radius:5px;background:#15161c;cursor:pointer;flex-shrink:0}' +
-    '.ul-row select{flex:1.4;background:#1d1f27;border:1px solid #313440;color:#dfe2ec;border-radius:6px;padding:4px 6px;font:inherit;cursor:pointer}' +
+    '.ul-row select{flex:1.4;background:#1d1f27;border:1px solid #313440;color:#dfe2ec;border-radius:6px;padding:4px 6px;font:inherit;cursor:pointer;min-width:0}' +
     '.ul-sw{position:relative;width:34px;height:18px;border-radius:10px;background:#33363f;cursor:pointer;flex-shrink:0;transition:background .15s}' +
     '.ul-sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#9aa0b2;transition:.15s}' +
     '.ul-sw.on{background:#3a46c8}.ul-sw.on::after{left:18px;background:#fff}' +
@@ -387,32 +530,46 @@
     '.ul-link{background:#1d1f27;border:1px solid #2e313c;color:#aeb3c2;border-radius:6px;padding:4px 8px;font-size:10px;cursor:pointer;transition:.13s}' +
     '.ul-link:hover{background:#262934;border-color:#3b4ad0;color:#fff}' +
     '.ul-link .k{color:#6b7cf0;font-size:8.5px;text-transform:uppercase;letter-spacing:.04em;margin-left:5px;opacity:.8}' +
-    '.ul-mini{background:#1d1f27;border:1px solid #2e313c;color:#c5c9d4;border-radius:6px;padding:5px 9px;font:inherit;font-size:10.5px;cursor:pointer}' +
+    '.ul-mini{background:#1d1f27;border:1px solid #2e313c;color:#c5c9d4;border-radius:6px;padding:5px 9px;font:inherit;font-size:10.5px;cursor:pointer;flex-shrink:0}' +
     '.ul-mini:hover{background:#262934;color:#fff}' +
-    '.ul-url{flex:1.4;background:#1d1f27;border:1px solid #313440;color:#dfe2ec;border-radius:6px;padding:5px 7px;font:inherit;font-size:10.5px;outline:none}' +
-    '.ul-presets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:2px}' +
-    '.ul-preset{background:#1d1f27;border:1px solid #2e313c;color:#bcc0cc;border-radius:7px;padding:7px 4px;font-size:10.5px;cursor:pointer;transition:.13s}' +
-    '.ul-preset:hover{background:#262934;border-color:#3b4ad0;color:#fff}' +
+    '.ul-url{flex:1.4;background:#1d1f27;border:1px solid #313440;color:#dfe2ec;border-radius:6px;padding:5px 7px;font:inherit;font-size:10.5px;outline:none;min-width:0}' +
     '.ul-foot{display:flex;gap:7px;padding:10px 13px;border-top:1px solid #25272f;flex-shrink:0}' +
     '.ul-btn{flex:1;background:#1d1f27;border:1px solid #2e313c;color:#c5c9d4;border-radius:7px;padding:8px;font:inherit;font-size:11px;cursor:pointer;transition:.13s}' +
     '.ul-btn:hover{background:#262934;color:#fff}' +
     '.ul-btn.pri{background:#2c39b8;border-color:#3a46c8;color:#fff}.ul-btn.pri:hover{background:#3543d0}' +
-    '#uilab-toast{position:fixed;bottom:18px;right:330px;background:#222633;border:1px solid #3a46c8;color:#fff;padding:8px 14px;border-radius:8px;font:12px Inter,sans-serif;z-index:99999;opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none}' +
+    '.ul-filegrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}' +
+    '.ul-filegrid .ul-act.wide{grid-column:1/-1}' +
+    '#uilab-toast{position:fixed;bottom:18px;right:340px;background:#222633;border:1px solid #3a46c8;color:#fff;padding:8px 14px;border-radius:8px;font:12px Inter,sans-serif;z-index:100001;opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none}' +
     '#uilab-toast.show{opacity:1;transform:none}' +
+    '#uilab-help{position:fixed;z-index:100002;max-width:230px;background:#1b1d26;border:1px solid #3a3f52;color:#cfd2dd;font:11px/1.45 Inter,sans-serif;padding:9px 11px;border-radius:8px;box-shadow:0 8px 26px rgba(0,0,0,.55);pointer-events:none;opacity:0;transition:opacity .12s;display:none}' +
+    '#uilab-help.show{opacity:1;display:block}' +
+    '#uilab-help b{color:#aeb6ff;display:block;margin-bottom:3px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}' +
+    /* custom color popover (with an OK button to close it out) */
+    '#uilab-cpop{position:fixed;z-index:100003;width:188px;background:#1b1d26;border:1px solid #3a3f52;border-radius:10px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.6);display:none}' +
+    '#uilab-cpop.show{display:block}' +
+    '#uilab-cpop *{box-sizing:border-box}' +
+    '.cp-sv{position:relative;width:168px;height:118px;border-radius:6px;cursor:crosshair}' +
+    '.cp-hue{position:relative;width:168px;height:14px;border-radius:7px;margin-top:9px;cursor:pointer;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}' +
+    '.cp-knob{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55);transform:translate(-50%,-50%);pointer-events:none}' +
+    '.cp-hue .cp-knob{top:50%;width:14px;height:14px}' +
+    '.cp-foot{display:flex;gap:6px;align-items:center;margin-top:9px}' +
+    '.cp-hex{flex:1;min-width:0;background:#15161c;border:1px solid #313440;color:#dfe2ec;border-radius:6px;padding:5px 7px;font:inherit;font-size:11px;outline:none;text-transform:uppercase}' +
+    '.cp-hex:focus{border-color:#3b4ad0}' +
+    '.cp-ok{background:#2c39b8;border:1px solid #3a46c8;color:#fff;border-radius:6px;padding:5px 14px;font:inherit;font-size:11px;cursor:pointer}' +
+    '.cp-ok:hover{background:#3543d0}' +
     /* mode segmented + quick action grid + blend + user presets */
     '.ul-seg{display:flex;background:#1b1d24;border:1px solid #2b2e38;border-radius:8px;padding:2px;gap:2px;margin:0 0 9px}' +
     '.ul-seg button{flex:1;background:none;border:none;color:#9aa0b2;font:inherit;font-size:11px;padding:6px;border-radius:6px;cursor:pointer}' +
     '.ul-seg button.on{background:#2c39b8;color:#fff}' +
     '.ul-seg button[data-mode="individual"].on{background:#13a85a}' +
-    /* in Individual mode the global tuning sections are disabled */
-    '#uilab-panel.mode-ind .ul-sec{opacity:.32;pointer-events:none;filter:saturate(.35)}' +
-    '#uilab-panel.mode-ind .ul-ind{outline:1px solid rgba(43,255,136,.4);outline-offset:3px;border-radius:6px}' +
     '.ul-mode-note{font-size:10px;color:#56d18a;margin:0 0 9px;display:none}' +
     '#uilab-panel.mode-ind .ul-mode-note{display:block}' +
     '.ul-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0 2px}' +
     '.ul-act{background:#1d1f27;border:1px solid #2e313c;color:#c5c9d4;border-radius:7px;padding:7px 6px;font:inherit;font-size:10.5px;cursor:pointer;transition:.13s;display:flex;align-items:center;justify-content:center;gap:5px}' +
     '.ul-act:hover{background:#262934;color:#fff;border-color:#3b4ad0}' +
     '.ul-act.wide{grid-column:1/-1;width:100%}' +
+    '.ul-act.danger:hover{border-color:#c8434f;color:#ff9aa6}' +
+    '.ul-act.pri-act{background:#2c39b8;border-color:#3a46c8;color:#fff}.ul-act.pri-act:hover{background:#3543d0;color:#fff}' +
     '.ul-locks{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:9px 0 2px}' +
     '.lk-label{font-size:10px;color:#6f7384;width:100%;margin-bottom:1px}' +
     '.ul-lock{background:#1b1d24;border:1px solid #2b2e38;color:#9aa0b2;border-radius:20px;padding:4px 10px;font:inherit;font-size:10px;cursor:pointer;transition:.13s}' +
@@ -424,21 +581,27 @@
     '.ul-ind{border-top:1px solid #23252e;padding:10px 0 4px}' +
     '.ul-ind .pick-hint{font-size:10.5px;color:#56d18a;line-height:1.4;margin-bottom:9px}' +
     '.ul-ind.disabled{opacity:.45;pointer-events:none}' +
+    '.ul-igroup{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:#5d616f;margin:8px 0 6px;border-top:1px dashed #25272f;padding-top:7px}' +
+    '.ul-pad{width:74px;height:74px;border:1px solid #34373f;border-radius:8px;background:#1a1c24;position:relative;cursor:crosshair;flex-shrink:0}' +
+    '.ul-pad .pad-dot{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--accent,#5b6bf8);transform:translate(-50%,-50%);box-shadow:0 0 6px var(--accent,#5b6bf8)}' +
+    '.ul-pad .pad-line{position:absolute;left:50%;top:50%;height:2px;background:linear-gradient(90deg,transparent,var(--accent,#5b6bf8));transform-origin:left center}' +
     '.ul-things{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px}' +
     '.ul-thing{background:#1d1f27;border:1px solid #2e313c;color:#c5c9d4;border-radius:6px;padding:6px 5px;font:inherit;font-size:10px;cursor:pointer}' +
     '.ul-thing:hover{background:#262934;color:#fff;border-color:#3b4ad0}' +
     /* live element picker */
     '#uilab-pick-box{position:fixed;z-index:99990;pointer-events:none;border:2px solid #2bff88;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 14px rgba(43,255,136,.7),inset 0 0 12px rgba(43,255,136,.25);background:rgba(43,255,136,.06);transition:all .04s linear;display:none}' +
-    '#uilab-pick-box.locked{border-style:solid;border-color:#13c46a;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 18px rgba(43,255,136,.9)}' +
+    '#uilab-pick-box.locked{border-style:solid;border-color:#13c46a;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 18px rgba(43,255,136,.9);transition:none}' +
     '#uilab-pick-box .tag{position:absolute;top:-18px;left:-2px;background:#13c46a;color:#04210f;font:600 9px Inter,sans-serif;padding:1px 6px;border-radius:4px;white-space:nowrap}' +
     '#uilab-pick-dot{position:fixed;z-index:99991;pointer-events:none;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#7dffba,#2bff88 55%,transparent 72%);box-shadow:0 0 12px 3px rgba(43,255,136,.8);transform:translate(-50%,-50%);display:none}' +
     'body.uilab-picking{cursor:crosshair!important}' +
     '.uilab-inserted{box-sizing:border-box}';
 
-  function slider(key, label, min, max, step, unit, mul) {
+  /* ---- control builders -------------------------------------------------- */
+  function slider(key, label, min, max, step, unit) {
     return '<div class="ul-row"><label>' + label + '</label>' +
       '<input type="range" data-k="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '">' +
-      '<span class="ul-num" data-num="' + key + '"></span></div>';
+      '<span class="ul-numwrap"><input type="number" class="ul-num" data-num="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '">' +
+      (unit ? '<span class="ul-unit">' + unit + '</span>' : '') + '</span></div>';
   }
   function color(key, label) {
     return '<div class="ul-row"><label>' + label + '</label>' +
@@ -448,15 +611,22 @@
     return '<div class="ul-row"><label>' + label + '</label>' +
       '<div class="ul-sw" data-t="' + key + '"></div></div>';
   }
-  // effect row: intensity slider in front of an on/off toggle
-  function fxRow(key, amtKey, label) {
-    return '<div class="ul-row"><label>' + label + '</label>' +
-      '<input type="range" data-k="' + amtKey + '" min="0" max="1" step="0.05" style="flex:1.1">' +
-      '<div class="ul-sw" data-t="' + key + '"></div></div>';
+  function sec(title, sub, help, rows, collapsed) {
+    return '<div class="ul-sec' + (collapsed ? ' col' : '') + '" data-help="' + (help || '').replace(/"/g, '&quot;') + '">' +
+      '<h4 data-sec>' + title + '<span class="chev" style="margin-left:auto;opacity:.6">▾</span></h4>' +
+      '<div class="ul-sub">' + sub + '</div>' +
+      '<div class="ul-rows">' + rows + '</div></div>';
   }
-  function sec(title, rows, collapsed) {
-    return '<div class="ul-sec' + (collapsed ? ' col' : '') + '"><h4 data-sec>' + title +
-      '<span class="chev" style="margin-left:auto;opacity:.6">▾</span></h4><div class="ul-rows">' + rows + '</div></div>';
+
+  function presetOptions() {
+    var built = Object.keys(PRESETS).map(function (n) {
+      return '<option value="' + n + '">' + n + '</option>';
+    }).join('');
+    var up = getUserPresets(), names = Object.keys(up);
+    var mine = names.length ? '<optgroup label="My presets">' + names.map(function (n) {
+      return '<option value="' + n.replace(/"/g, '&quot;') + '">' + n + '</option>';
+    }).join('') + '</optgroup>' : '';
+    return '<option value="" disabled selected>Choose a preset…</option>' + built + mine;
   }
 
   function buildPanel() {
@@ -467,10 +637,6 @@
     panel = document.createElement('div');
     panel.id = 'uilab-panel';
 
-    var presetBtns = Object.keys(PRESETS).map(function (n) {
-      return '<button class="ul-preset" data-preset="' + n + '">' + n + '</button>';
-    }).join('');
-
     panel.innerHTML =
       '<div class="ul-head"><b>UI Lab</b><span class="ul-tag">dev</span>' +
       '<button class="ul-x" title="Close">✕</button></div>' +
@@ -478,60 +644,96 @@
 
       '<div class="ul-seg"><button data-mode="global" class="on">Global</button>' +
       '<button data-mode="individual">Individual</button></div>' +
-      '<div class="ul-mode-note">Individual mode: global controls are paused. Click an element, then edit just that element below. Switch to <b>Global</b> to change everything again.</div>' +
+      '<div class="ul-mode-note">Individual mode: click an element, then edit just that element below with the full control set. Switch to <b>Global</b> to change everything again.</div>' +
 
-      '<div class="ul-sec"><h4 data-sec>Presets<span class="chev" style="margin-left:auto;opacity:.6">▾</span></h4>' +
-      '<div class="ul-rows">' +
-      '<div class="ul-presets">' + presetBtns + '</div>' +
-      '<div class="ul-row" style="margin-top:9px"><label>Blend default↔preset</label>' +
-      '<input type="range" data-blend min="0" max="1" step="0.02" value="1">' +
-      '<span class="ul-num" data-blendnum>100%</span></div>' +
-      '<div class="ul-acts">' +
-      '<button class="ul-act" data-x="undo">↶ Undo</button>' +
-      '<button class="ul-act" data-x="nudge">✦ Slightly change</button>' +
-      '<button class="ul-act" data-x="random">🎲 Randomize all</button>' +
-      '<button class="ul-act" data-x="randomone">🎯 Randomize one</button>' +
-      '</div>' +
-      '<div class="ul-locks"><span class="lk-label">Keep while randomizing:</span>' +
-      '<button class="ul-lock" data-lock="accent">Colour</button>' +
-      '<button class="ul-lock" data-lock="dark">Shade</button>' +
-      '<button class="ul-lock" data-lock="hue">Hue</button>' +
-      '<button class="ul-lock" data-lock="surfaces">Surfaces</button>' +
-      '<button class="ul-lock" data-lock="shape">Shape</button>' +
-      '</div>' +
-      '<div class="ul-row" style="margin-top:9px"><input class="ul-url" id="ul-preset-name" type="text" placeholder="my preset name…">' +
-      '<button class="ul-mini" data-x="savepreset">Save</button></div>' +
-      '<div id="ul-userpresets"></div>' +
-      '</div></div>' +
+      // FILE panel
+      sec('File',
+        'Load / save a look, step history, reset or export.',
+        'Load and Save read/write a .json file on disk holding the current look (and your saved presets). Undo/Redo step through changes this session. Reset returns to the app baseline; Disable fully removes UI Lab so the app is byte-for-byte original. Copy CSS copies the generated :root variables + override rules to your clipboard so you can paste them into your app\'s stylesheet and bake the look in.',
+        '<div class="ul-filegrid">' +
+        '<button class="ul-act" data-act="load">📂 Load</button>' +
+        '<button class="ul-act" data-act="save">💾 Save</button>' +
+        '<button class="ul-act" data-act="undo">↶ Undo</button>' +
+        '<button class="ul-act" data-act="redo">↷ Redo</button>' +
+        '<button class="ul-act" data-act="reset">⟲ Reset</button>' +
+        '<button class="ul-act danger" data-act="disable">⏻ Disable</button>' +
+        '<button class="ul-act wide pri-act" data-act="copy">⧉ Copy CSS</button>' +
+        '</div>' +
+        '<div class="ul-note">Copy CSS → clipboard (the :root vars + override rules). Paste into your app\'s stylesheet to bake in the look.</div>') +
 
+      // PRESETS
+      sec('Presets',
+        'Pick a starting look, then blend it toward the default.',
+        'Choose from 20 built-in presets (plus any you save). The Blend slider crossfades every number and color between the app default (0%) and the chosen preset (100%). Save names the current look; saved presets live in your browser (localStorage) and also travel inside Save/Load files.',
+        '<div class="ul-row"><label>Preset</label><select id="ul-preset-sel" data-presetsel>' + presetOptions() + '</select></div>' +
+        '<div class="ul-row"><label>Blend default↔preset</label>' +
+        '<input type="range" data-blend min="0" max="1" step="0.01" value="1">' +
+        '<span class="ul-numwrap"><input type="number" class="ul-num" data-blendnum min="0" max="100" step="1" value="100"><span class="ul-unit">%</span></span></div>' +
+        '<div class="ul-acts">' +
+        '<button class="ul-act" data-x="nudge">✦ Slightly change</button>' +
+        '<button class="ul-act" data-x="random">🎲 Randomize all</button>' +
+        '<button class="ul-act wide" data-x="randomone">🎯 Randomize one</button>' +
+        '</div>' +
+        '<div class="ul-locks"><span class="lk-label">Keep while randomizing:</span>' +
+        '<button class="ul-lock" data-lock="accent">Color</button>' +
+        '<button class="ul-lock" data-lock="dark">Shade</button>' +
+        '<button class="ul-lock" data-lock="hue">Hue</button>' +
+        '<button class="ul-lock" data-lock="surfaces">Surfaces</button>' +
+        '<button class="ul-lock" data-lock="shape">Shape</button>' +
+        '</div>' +
+        '<div class="ul-row" style="margin-top:9px"><input class="ul-url" id="ul-preset-name" type="text" placeholder="my preset name…">' +
+        '<button class="ul-mini" data-x="savepreset">Save</button></div>' +
+        '<div id="ul-userpresets"></div>') +
+
+      // LAYOUT
       sec('Layout &amp; Spacing',
-        slider('density', 'Density', 0.6, 1.5, 0.02) +
-        slider('radius', 'Corner radius', 0, 22, 1) +
-        slider('borderW', 'Border width', 0, 3, 0.5) +
-        slider('scale', 'UI scale', 0.7, 1.3, 0.01) +
-        slider('sidebarW', 'Sidebar width', 180, 360, 2) +
+        'Density, corner radius, borders, UI scale, sidebar, font.',
+        'Density multiplies padding and gaps (0.5 = very tight, 3.0 = very roomy). Corner radius and border width reshape containers and controls. UI scale zooms the whole app (using transform-scale with size compensation so nothing is clipped). Sidebar width and Font round it out.',
+        slider('density', 'Density', 0.5, 3.0, 0.05) +
+        slider('radius', 'Corner radius', 0, 22, 1, 'px') +
+        slider('borderW', 'Border width', 0, 3, 0.5, 'px') +
+        slider('scale', 'UI scale', 0.7, 1.3, 0.01, '×') +
+        slider('sidebarW', 'Sidebar width', 180, 360, 2, 'px') +
         '<div class="ul-row"><label>Font</label><select data-sel="fontFamily">' +
         '<option value="">Inter (default)</option>' +
         '<option value="ui-monospace, Consolas, monospace">Monospace</option>' +
         '<option value="Georgia, serif">Serif</option>' +
         '<option value="system-ui, sans-serif">System</option>' +
-        '</select></div>') +
+        '</select></div>' +
+        '<div class="ul-row"><label>Load font</label><input class="ul-url" id="ul-font-name" type="text" placeholder="Google font name…">' +
+        '<button class="ul-mini" data-x="loadfont">Load</button></div>') +
 
-      sec('Surfaces &amp; Color',
-        toggleRow('paletteOn', 'Generate palette') +
-        slider('h', 'Base hue', 0, 360, 1) +
-        slider('s', 'Saturation', 0, 60, 1) +
-        slider('l', 'Darkness', 2, 22, 0.5) +
+      // COLOR
+      sec('Color',
+        'Accent colors, a flat surface fill, and text color.',
+        'Accent and Accent 2 drive highlights, active states and gradients. Surface fill paints every background surface a single flat color (a quick alternative to the HSL palette in Surfaces); toggle Fill on to use it. Text color overrides the primary text shade. Use the Fill picker like a paint-bucket for the whole app chrome.',
         color('accent', 'Accent') +
-        color('accent2', 'Accent 2')) +
+        color('accent2', 'Accent 2') +
+        '<div class="ul-row"><label>Surface fill</label><input type="color" data-c="fillColor">' +
+        '<div class="ul-sw" data-t="fillOn"></div></div>' +
+        color('textColor', 'Text color')) +
 
+      // SURFACES
+      sec('Surfaces',
+        'Generate a full dark palette from hue / saturation / darkness.',
+        'When Generate palette is on, UI Lab derives every background, border and text shade from a single hue, saturation and darkness — a fast way to recolor the whole app. (Surface fill in the Color panel overrides this when enabled.)',
+        toggleRow('paletteOn', 'Generate palette') +
+        slider('h', 'Base hue', 0, 360, 1, '°') +
+        slider('s', 'Saturation', 0, 60, 1) +
+        slider('l', 'Darkness', 2, 22, 0.5)) +
+
+      // DEPTH
       sec('Depth &amp; Impact',
+        'Shadow depth, accent glow strength, gradients on/off.',
+        'Shadow depth controls card/popover drop shadows. Accent glow lights up active items with a ring + halo (the ring is drawn so it is never clipped — solid all the way around). Gradients toggles subtle gradient fills on toolbars and chips.',
         slider('shadow', 'Shadow depth', 0, 2.5, 0.1) +
-        slider('glow', 'Accent glow', 0, 3, 0.1) +
+        slider('glow', 'Accent glow', 0, 6, 0.1) +
         toggleRow('gradients', 'Gradients')) +
 
+      // ASSETS
       sec('Assets',
-        '<div class="ul-note">Open a free / open-source library, download an asset, then insert it as a background below.</div>' +
+        'Insert a background image from a library, file, or URL.',
+        'Open a free / open-source asset library in a new tab, download something, then insert it as a full-screen background via Image… (local file) or a pasted URL. Tune fit, opacity, darken scrim and blur. The background sits behind app surfaces and is removed cleanly on Reset / Disable.',
         '<div class="ul-links">' +
         ASSET_SITES.map(function (a) {
           return '<button class="ul-link" data-open="' + a[1] + '">' + a[0] + '<span class="k">' + a[2] + '</span></button>';
@@ -545,64 +747,61 @@
         '</select></div>' +
         slider('bgOpacity', 'Image opacity', 0, 1, 0.05) +
         slider('bgScrim', 'Darken', 0, 0.9, 0.05) +
-        slider('bgBlur', 'Image blur', 0, 12, 0.5) +
+        slider('bgBlur', 'Image blur', 0, 12, 0.5, 'px') +
         '<button class="ul-act wide" id="ul-randasset" data-x="randasset" style="display:none;margin-top:4px">🎲 Randomize asset</button>', true) +
 
+      // EFFECTS
       sec('Effects',
-        slider('hueRotate', 'Hue rotate', 0, 360, 1) +
-        slider('saturate', 'Saturate', 0, 2.5, 0.05) +
-        slider('contrast', 'Contrast', 0.5, 1.8, 0.02) +
-        slider('brightness', 'Brightness', 0.5, 1.6, 0.02) +
-        slider('blur', 'Blur', 0, 6, 0.2) +
-        slider('invert', 'Invert', 0, 1, 0.05) +
-        fxRow('scanlines', 'scanlinesAmt', 'Scanlines') +
-        fxRow('noise', 'noiseAmt', 'Noise') +
-        fxRow('vignette', 'vignetteAmt', 'Vignette') +
-        fxRow('animateAccent', 'animateAccentAmt', 'Animate accent'), true) +
+        'Color filters and texture overlays — slider to the left = off.',
+        'CSS filters (hue, saturation, contrast, brightness, blur, invert) applied to the whole app, plus texture overlays (scanlines, noise, vignette, animated accent). Each is a single slider — drag it to zero to turn that effect off (no separate switch). Flip Bypass all to silence the whole section at once without losing your values.',
+        toggleRow('fxBypass', 'Bypass all') +
+        slider('hueRotate', 'Hue rotate', 0, 720, 1, '°') +
+        slider('saturate', 'Saturate', 0, 5, 0.05) +
+        slider('contrast', 'Contrast', 0.5, 3.6, 0.02) +
+        slider('brightness', 'Brightness', 0.5, 3.2, 0.02) +
+        slider('blur', 'Blur', 0, 12, 0.2, 'px') +
+        slider('invert', 'Invert', 0, 2, 0.05) +
+        slider('scanlinesAmt', 'Scanlines', 0, 2, 0.05) +
+        slider('noiseAmt', 'Noise', 0, 2, 0.05) +
+        slider('vignetteAmt', 'Vignette', 0, 2, 0.05) +
+        slider('animateAccentAmt', 'Animate accent', 0, 2, 0.05), true) +
 
+      // SPECIAL EFFECTS
       sec('Special Effects',
-        toggleRow('neon', 'Neon edges') +
-        slider('chroma', 'Chromatic aberration', 0, 6, 0.5) +
-        toggleRow('rainbow', 'Rainbow cycle') +
-        toggleRow('glitch', 'Glitch') +
-        toggleRow('crt', 'CRT screen') +
-        toggleRow('grain', 'Film grain') +
-        toggleRow('sweep', 'Light sweep') +
-        toggleRow('pulse', 'Pulse glow'), true) +
+        'Showy effects — slider to the left = off.',
+        'Heavier, animated effects: neon edges, chromatic aberration, rainbow cycle, glitch, CRT, film grain, light sweep and pulse glow. Each is a single intensity slider — drag it to zero to turn the effect off (no separate switch). Bypass all silences the whole section while keeping your values.',
+        toggleRow('sfxBypass', 'Bypass all') +
+        slider('neonAmt', 'Neon edges', 0, 4, 0.05) +
+        slider('chroma', 'Chromatic aberration', 0, 12, 0.5, 'px') +
+        slider('rainbowAmt', 'Rainbow cycle', 0, 4, 0.05) +
+        slider('glitchAmt', 'Glitch', 0, 4, 0.05) +
+        slider('crtAmt', 'CRT screen', 0, 3, 0.05) +
+        slider('grainAmt', 'Film grain', 0, 4, 0.05) +
+        slider('sweepAmt', 'Light sweep', 0, 3, 0.05) +
+        slider('pulseAmt', 'Pulse glow', 0, 4, 0.05), true) +
 
-      '<div class="ul-ind disabled" id="ul-ind"><h4 data-sec>Individual edit' +
-      '<span class="chev" style="margin-left:auto;opacity:.6">▾</span></h4><div class="ul-rows" id="ul-ind-body">' +
+      // INDIVIDUAL
+      '<div class="ul-ind disabled" id="ul-ind" data-help="Pick any element in the app, then restyle just that one element with the full control set — geometry, colors, gradient fill, depth, transform and filters. Edits are inline and reversible (Reset element / Disable).">' +
+      '<h4 data-sec>Individual edit<span class="chev" style="margin-left:auto;opacity:.6">▾</span></h4>' +
+      '<div class="ul-sub">Click an element, then style just that one.</div>' +
+      '<div class="ul-rows" id="ul-ind-body">' +
       '<div class="pick-hint">Switch to <b>Individual</b> mode, then click any element in the app. The green box latches onto what your pointer finds.</div>' +
       '</div></div>' +
-      '</div>' +
-
-      '<div class="ul-foot">' +
-      '<button class="ul-btn" data-act="reset">Reset</button>' +
-      '<button class="ul-btn" data-act="disable">Disable</button>' +
-      '<button class="ul-btn pri" data-act="copy">Copy CSS</button>' +
       '</div>';
 
     document.body.appendChild(panel);
 
-    fileInput = document.createElement('input');
-    fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
-    fileInput.addEventListener('change', function () {
-      var f = this.files && this.files[0]; if (!f) { return; }
+    // hidden inputs (created fresh; image picker is rebuilt per use, see indAction)
+    fileInput = mkFileInput('image/*', function (f) {
       var rd = new FileReader();
       rd.onload = function () { S.bgImage = rd.result; if (S.bgOpacity === 0) S.bgOpacity = 1; apply(); toast('Background inserted'); };
-      rd.readAsDataURL(f); this.value = '';
+      rd.readAsDataURL(f);
     });
-    document.body.appendChild(fileInput);
-
-    indFile = document.createElement('input');
-    indFile.type = 'file'; indFile.accept = 'image/*'; indFile.style.display = 'none';
-    indFile.addEventListener('change', function () {
-      var f = this.files && this.files[0]; if (!f || !selectedEl) { return; }
+    loadInput = mkFileInput('.json,application/json', function (f) {
       var rd = new FileReader();
-      rd.onload = function () { insertResizableImage(selectedEl, rd.result); toast('Resizable image inserted'); };
-      rd.readAsDataURL(f); this.value = '';
+      rd.onload = function () { importLook(rd.result); };
+      rd.readAsText(f);
     });
-    document.body.appendChild(indFile);
 
     wire();
     wireExt();
@@ -611,60 +810,209 @@
     mounted = true;
   }
 
+  function mkFileInput(accept, onFile) {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = accept; inp.style.display = 'none';
+    inp.addEventListener('change', function () {
+      var f = this.files && this.files[0]; this.value = '';
+      if (f) onFile(f);
+    });
+    document.body.appendChild(inp);
+    return inp;
+  }
+
   /* ---- wiring ------------------------------------------------------------ */
   function wire() {
     panel.querySelector('.ul-x').onclick = close;
+
     panel.addEventListener('input', function (e) {
-      var t = e.target, k = t.getAttribute('data-k'), c = t.getAttribute('data-c'),
-        sl = t.getAttribute('data-sel'), u = t.getAttribute('data-url');
-      if (k) {
-        S[k] = parseFloat(t.value);
-        // raising an effect's intensity auto-enables its toggle
-        if (/Amt$/.test(k)) { var bk = k.replace(/Amt$/, ''); if (bk in S && typeof S[bk] === 'boolean') S[bk] = S[k] > 0; }
-        apply();
+      var t = e.target;
+      // global range
+      if (t.matches && t.matches('input[type=range][data-k]')) {
+        var k = t.getAttribute('data-k'); S[k] = parseFloat(t.value); autoEnableAmt(k);
+        var n = panel.querySelector('input.ul-num[data-num="' + k + '"]'); if (n) n.value = numText(k, S[k]);
+        apply(); return;
       }
-      else if (c) { S[c] = t.value; apply(); }
-      else if (sl) { S[sl] = t.value; apply(); }
-      else if (u) { S[u] = t.value.trim(); apply(); }
-      else if (t.hasAttribute('data-blend')) { blendInto(parseFloat(t.value)); }
+      // global number box
+      if (t.matches && t.matches('input.ul-num[data-num]')) {
+        var k2 = t.getAttribute('data-num'); var v = parseFloat(t.value);
+        if (isFinite(v)) {
+          S[k2] = v; autoEnableAmt(k2);
+          var r = panel.querySelector('input[type=range][data-k="' + k2 + '"]'); if (r) r.value = v;
+          apply();
+        }
+        return;
+      }
+      // blend slider + its number box
+      if (t.hasAttribute('data-blend')) { blendInto(parseFloat(t.value)); return; }
+      if (t.hasAttribute('data-blendnum')) { var bv = parseFloat(t.value); if (isFinite(bv)) blendInto(clampNum(bv / 100, 0, 1)); return; }
+      // colors / selects / urls
+      var c = t.getAttribute('data-c'), sl = t.getAttribute('data-sel'), u = t.getAttribute('data-url');
+      if (c) { S[c] = t.value; apply(); return; }
+      if (sl) { S[sl] = t.value; apply(); return; }
+      if (u) { S[u] = t.value.trim(); apply(); return; }
+      // individual controls
+      if (t.hasAttribute && (t.hasAttribute('data-ik') || t.hasAttribute('data-iknum') || t.hasAttribute('data-ic') || t.hasAttribute('data-ig'))) { indInput(t); return; }
     });
+
+    // clamp number boxes to slider range on commit
+    panel.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.matches && t.matches('input.ul-num[data-num]')) {
+        var k = t.getAttribute('data-num');
+        var r = panel.querySelector('input[type=range][data-k="' + k + '"]');
+        var mn = r ? parseFloat(r.min) : -1e9, mx = r ? parseFloat(r.max) : 1e9;
+        var v = clampNum(parseFloat(t.value) || 0, mn, mx);
+        S[k] = v; autoEnableAmt(k); if (r) r.value = v; t.value = numText(k, v); apply();
+      } else if (t.hasAttribute('data-presetsel')) {
+        if (t.value) applyPreset(t.value);
+      } else if (t.hasAttribute('data-ieffect')) {
+        indSetEffect(t.value);
+      }
+    });
+
     panel.addEventListener('click', function (e) {
       var t = e.target;
       var sw = t.closest('.ul-sw');
       if (sw) { var k = sw.getAttribute('data-t'); S[k] = !S[k]; apply(); return; }
-      var p = t.closest('[data-preset]');
-      if (p) { applyPreset(p.getAttribute('data-preset')); return; }
       var h4 = t.closest('h4[data-sec]');
       if (h4) { h4.parentNode.classList.toggle('col'); return; }
       var link = t.closest('[data-open]');
       if (link) { window.open(link.getAttribute('data-open'), '_blank', 'noopener,noreferrer'); return; }
-      var act = t.getAttribute('data-act');
-      if (act === 'bgfile') { fileInput.click(); }
-      else if (act === 'bgclear') { S.bgImage = ''; apply(); toast('Background cleared'); }
-      else if (act === 'reset') { S = clone(BASE); teardown(); apply(); toast('Reset to baseline'); }
-      else if (act === 'disable') { teardown(); toast('Lab disabled — app pristine'); }
-      else if (act === 'copy') { copyCSS(); }
+      var actEl = t.closest('[data-act]');
+      if (actEl) {
+        var act = actEl.getAttribute('data-act');
+        if (act === 'bgfile') fileInput.click();
+        else if (act === 'bgclear') { S.bgImage = ''; apply(); toast('Background cleared'); }
+        else if (act === 'load') loadInput.click();
+        else if (act === 'save') saveFile();
+        else if (act === 'undo') undo();
+        else if (act === 'redo') redo();
+        else if (act === 'reset') { pushHistory(); S = clone(BASE); blend = 1; selectedPreset = null; teardown(); apply(); toast('Reset to baseline'); }
+        else if (act === 'disable') { teardown(); close(); toast('Lab disabled — app pristine'); }
+        else if (act === 'copy') copyCSS();
+        return;
+      }
+    });
+
+    // intercept color swatches → open the custom popover (with an OK button)
+    // instead of the native OS picker, which has no clear "done" in-panel
+    panel.addEventListener('click', function (e) {
+      var ci = e.target.closest && e.target.closest('input[type=color]');
+      if (ci) { e.preventDefault(); openColorPop(ci); }
+    }, true);
+
+    // hover help popovers
+    panel.addEventListener('mouseover', function (e) {
+      var s = e.target.closest('[data-help]');
+      if (s && s.getAttribute('data-help')) showHelp(s);
+    });
+    panel.addEventListener('mouseout', function (e) {
+      var s = e.target.closest('[data-help]');
+      if (s && (!e.relatedTarget || !s.contains(e.relatedTarget))) hideHelp();
     });
   }
 
+  function autoEnableAmt(k) {
+    if (/Amt$/.test(k)) { var bk = k.replace(/Amt$/, ''); if (bk in S && typeof S[bk] === 'boolean') S[bk] = S[k] > 0; }
+  }
+  function numText(k, v) {
+    if (k === 'sidebarW') return Math.round(v);
+    return v;
+  }
+
+  /* ---- help popover ------------------------------------------------------ */
+  function showHelp(secEl) {
+    var el = document.getElementById('uilab-help');
+    if (!el) { el = document.createElement('div'); el.id = 'uilab-help'; document.body.appendChild(el); }
+    var h4 = secEl.querySelector('h4'); var title = h4 ? h4.textContent.replace('▾', '').trim() : '';
+    el.innerHTML = '<b>' + title + '</b>' + secEl.getAttribute('data-help');
+    el.classList.add('show');
+    var r = (h4 || secEl).getBoundingClientRect();
+    el.style.top = Math.max(8, Math.min(r.top, window.innerHeight - el.offsetHeight - 8)) + 'px';
+    el.style.right = (window.innerWidth - panel.getBoundingClientRect().left + 8) + 'px';
+  }
+  function hideHelp() { var el = document.getElementById('uilab-help'); if (el) el.classList.remove('show'); }
+
+  /* ---- custom color popover (native swatch replaced; has an OK button) --- */
+  var cpop = null;
+  function ensureCpop() {
+    if (cpop) return cpop;
+    var el = document.createElement('div');
+    el.id = 'uilab-cpop';
+    el.innerHTML =
+      '<div class="cp-sv"><div class="cp-knob"></div></div>' +
+      '<div class="cp-hue"><div class="cp-knob"></div></div>' +
+      '<div class="cp-foot"><input class="cp-hex" maxlength="7" spellcheck="false"><button class="cp-ok">OK</button></div>';
+    document.body.appendChild(el);
+    cpop = { el: el, target: null, h: 0, s: 0, v: 0,
+      sv: el.querySelector('.cp-sv'), hue: el.querySelector('.cp-hue'),
+      svKnob: el.querySelector('.cp-sv .cp-knob'), hueKnob: el.querySelector('.cp-hue .cp-knob'),
+      hex: el.querySelector('.cp-hex') };
+
+    var dragging = null;
+    function svSet(e) { var r = cpop.sv.getBoundingClientRect(); cpop.s = clampNum((e.clientX - r.left) / r.width, 0, 1); cpop.v = clampNum(1 - (e.clientY - r.top) / r.height, 0, 1); cpRender(); cpCommit(); }
+    function hueSet(e) { var r = cpop.hue.getBoundingClientRect(); cpop.h = clampNum((e.clientX - r.left) / r.width, 0, 1) * 360; cpRender(); cpCommit(); }
+    cpop.sv.addEventListener('mousedown', function (e) { dragging = svSet; svSet(e); e.preventDefault(); });
+    cpop.hue.addEventListener('mousedown', function (e) { dragging = hueSet; hueSet(e); e.preventDefault(); });
+    document.addEventListener('mousemove', function (e) { if (dragging && cpop.el.classList.contains('show')) dragging(e); });
+    document.addEventListener('mouseup', function () { dragging = null; });
+    cpop.hex.addEventListener('input', function () {
+      var v = this.value.trim().replace(/^#/, '');
+      if (!/^[0-9a-fA-F]{6}$/.test(v) && !/^[0-9a-fA-F]{3}$/.test(v)) return;
+      var hsv = hexToHsv('#' + v); cpop.h = hsv.h; cpop.s = hsv.s; cpop.v = hsv.v; cpRender(true); cpCommit();
+    });
+    cpop.el.querySelector('.cp-ok').addEventListener('click', closeCpop);
+    // click outside (but not on a color swatch) closes
+    document.addEventListener('mousedown', function (e) {
+      if (!cpop.el.classList.contains('show')) return;
+      if (e.target.closest('#uilab-cpop')) return;
+      if (e.target.closest && e.target.closest('input[type=color]')) return;
+      closeCpop();
+    }, true);
+    return cpop;
+  }
+  function cpRender(skipHex) {
+    cpop.sv.style.background = 'linear-gradient(to bottom, transparent, #000), linear-gradient(to right, #fff, transparent), ' + hsvToHex(cpop.h, 1, 1);
+    cpop.svKnob.style.left = (cpop.s * 100) + '%';
+    cpop.svKnob.style.top = ((1 - cpop.v) * 100) + '%';
+    cpop.hueKnob.style.left = ((cpop.h / 360) * 100) + '%';
+    if (!skipHex && document.activeElement !== cpop.hex) cpop.hex.value = hsvToHex(cpop.h, cpop.s, cpop.v).toUpperCase();
+  }
+  function cpCommit() {
+    if (!cpop.target) return;
+    cpop.target.value = hsvToHex(cpop.h, cpop.s, cpop.v);
+    cpop.target.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function openColorPop(input) {
+    ensureCpop();
+    cpop.target = input;
+    var hsv = hexToHsv(input.value || '#000000'); cpop.h = hsv.h; cpop.s = hsv.s; cpop.v = hsv.v;
+    cpop.el.classList.add('show'); cpRender();
+    var ir = input.getBoundingClientRect(), pr = panel.getBoundingClientRect();
+    cpop.el.style.right = (window.innerWidth - pr.left + 8) + 'px';
+    cpop.el.style.top = Math.max(8, Math.min(ir.top - 24, window.innerHeight - cpop.el.offsetHeight - 8)) + 'px';
+  }
+  function closeCpop() { if (cpop) cpop.el.classList.remove('show'); }
+
   function syncControls() {
     if (!panel) return;
-    panel.querySelectorAll('[data-k]').forEach(function (el) {
-      var k = el.getAttribute('data-k'); el.value = S[k];
-      var num = panel.querySelector('[data-num="' + k + '"]');
-      if (num) num.textContent = (k === 'sidebarW' ? Math.round(S[k]) + 'px'
-        : k === 'radius' || k === 'borderW' ? S[k] + 'px'
-          : k === 'hueRotate' ? S[k] + '°' : S[k]);
+    panel.querySelectorAll('input[type=range][data-k]').forEach(function (el) {
+      var k = el.getAttribute('data-k'); if (S[k] != null) el.value = S[k];
+    });
+    panel.querySelectorAll('input.ul-num[data-num]').forEach(function (el) {
+      var k = el.getAttribute('data-num');
+      if (document.activeElement !== el && S[k] != null) el.value = numText(k, S[k]);
     });
     panel.querySelectorAll('[data-c]').forEach(function (el) {
-      el.value = S[el.getAttribute('data-c')] || BASE.accent;
+      var k = el.getAttribute('data-c');
+      el.value = S[k] || (k === 'textColor' ? '#cfd2dd' : k === 'fillColor' ? '#15161c' : BASE.accent);
     });
     panel.querySelectorAll('[data-sel]').forEach(function (el) {
       el.value = S[el.getAttribute('data-sel')] || '';
     });
     panel.querySelectorAll('[data-url]').forEach(function (el) {
       var v = S[el.getAttribute('data-url')] || '';
-      // don't dump a huge inline data: URL into the text field
       el.value = /^data:/.test(v) ? '' : v;
       el.placeholder = /^data:/.test(v) ? 'inserted image ✓' : 'https://…';
     });
@@ -672,7 +1020,8 @@
       el.classList.toggle('on', !!S[el.getAttribute('data-t')]);
     });
     var bl = panel.querySelector('[data-blend]');
-    if (bl) { bl.value = blend; var bn = panel.querySelector('[data-blendnum]'); if (bn) bn.textContent = Math.round(blend * 100) + '%'; }
+    if (bl) { bl.value = blend; var bn = panel.querySelector('[data-blendnum]'); if (bn && document.activeElement !== bn) bn.value = Math.round(blend * 100); }
+    var ps = panel.querySelector('[data-presetsel]'); if (ps && selectedPreset && PRESETS[selectedPreset]) ps.value = selectedPreset;
     panel.querySelectorAll('[data-mode]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === mode); });
     panel.classList.toggle('mode-ind', mode === 'individual');
     var ind = panel.querySelector('#ul-ind'); if (ind) ind.classList.toggle('disabled', mode !== 'individual');
@@ -682,6 +1031,7 @@
 
   function applyPreset(name) {
     var target = resolvePreset(name); if (!target) return;
+    pushHistory();
     selectedPreset = name; blendBase = clone(BASE); blendTarget = target; blend = 1;
     S = clone(target);
     teardown(); apply(); toast(name + ' applied');
@@ -690,12 +1040,9 @@
   /* ---- export ------------------------------------------------------------ */
   function copyCSS() {
     var lines = [], r = document.documentElement.style;
-    ['--accent', '--accent2', '--accent-bg', '--accent-border', '--sidebar-w',
-      '--bg0', '--bg1', '--bg2', '--bg3', '--bg4', '--border', '--border2',
-      '--panel', '--panel-edge', '--text1', '--text2', '--text3',
-      '--steel1', '--steel2', '--steel-edge'].forEach(function (v) {
-        var val = r.getPropertyValue(v); if (val) lines.push('  ' + v + ': ' + val.trim() + ';');
-      });
+    ['--accent', '--accent2', '--accent-bg', '--accent-border', '--sidebar-w'].concat(PAL_VARS).forEach(function (v) {
+      var val = r.getPropertyValue(v); if (val) lines.push('  ' + v + ': ' + val.trim() + ';');
+    });
     var out = '/* UI Lab export — paste into :root and the overrides below */\n' +
       ':root{\n' + lines.join('\n') + '\n}\n\n' + buildCSS().replace(/}/g, '}\n');
     var done = function () { toast('CSS copied to clipboard'); };
@@ -710,6 +1057,28 @@
     ta.remove();
   }
 
+  /* ---- save / load look to a local file ---------------------------------- */
+  function saveFile() {
+    var data = { uilab: 1, state: S, presets: getUserPresets() };
+    try {
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'ui-lab-look.json';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+      toast('Saved ui-lab-look.json');
+    } catch (e) { toast('Save failed'); }
+  }
+  function importLook(text) {
+    try {
+      var data = JSON.parse(text);
+      if (data.presets) { var up = getUserPresets(); Object.assign(up, data.presets); setUserPresets(up); }
+      if (data.state) { pushHistory(); S = Object.assign(clone(BASE), data.state); blend = 1; selectedPreset = null; teardown(); apply(); }
+      renderUserPresets(); refreshPresetOptions();
+      toast('Look loaded');
+    } catch (e) { toast('Could not read that file'); }
+  }
+
   function toast(msg) {
     var el = document.getElementById('uilab-toast');
     if (!el) { el = document.createElement('div'); el.id = 'uilab-toast'; document.body.appendChild(el); }
@@ -719,20 +1088,19 @@
 
   /* ===================== EXTENSIONS ====================================== */
 
-  /* ---- history / undo ---------------------------------------------------- */
-  function pushHistory() { history.push(clone(S)); if (history.length > 60) history.shift(); }
+  /* ---- history / undo / redo --------------------------------------------- */
+  function pushHistory() { history.push(clone(S)); if (history.length > 80) history.shift(); redoStack.length = 0; }
   function undo() {
     if (!history.length) { toast('Nothing to undo'); return; }
-    S = history.pop(); blend = 1; teardown(); apply(); toast('Undid last change');
+    redoStack.push(clone(S)); S = history.pop(); blend = 1; teardown(); apply(); toast('Undid last change');
+  }
+  function redo() {
+    if (!redoStack.length) { toast('Nothing to redo'); return; }
+    history.push(clone(S)); S = redoStack.pop(); blend = 1; teardown(); apply(); toast('Redid');
   }
 
-  /* ---- colour + state interpolation (blend slider) ----------------------- */
-  function clampNum(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-  function hexArr(h) { var s = hexToRgb(h).split(','); return [+s[0], +s[1], +s[2]]; }
-  function arrHex(a) { return '#' + a.map(function (n) { return ('0' + clampNum(Math.round(n), 0, 255).toString(16)).slice(-2); }).join(''); }
-  function lerp(a, b, t) { return a + (b - a) * t; }
-  function lerpHex(a, b, t) { var x = hexArr(a), y = hexArr(b); return arrHex([lerp(x[0], y[0], t), lerp(x[1], y[1], t), lerp(x[2], y[2], t)]); }
-  var COLOR_KEYS = { accent: 1, accent2: 1 };
+  /* ---- color + state interpolation (blend slider) ------------------------ */
+  var COLOR_KEYS = { accent: 1, accent2: 1, fillColor: 1, textColor: 1 };
   function resolvePreset(name) {
     if (PRESETS[name]) return Object.assign(clone(BASE), PRESETS[name]);
     var up = getUserPresets(); if (up[name]) return Object.assign(clone(BASE), up[name]);
@@ -742,10 +1110,9 @@
     var out = clone(a);
     Object.keys(BASE).forEach(function (k) {
       var av = a[k], bv = b[k];
-      if (k === 'bgImage') { out[k] = S.bgImage; return; }
+      if (k === 'bgImage' || k === 'loadedFonts') { out[k] = S[k]; return; }
       if (COLOR_KEYS[k]) { out[k] = lerpHex(av || BASE.accent, bv || BASE.accent, t); }
       else if (typeof av === 'number' && typeof bv === 'number') { out[k] = Math.round(lerp(av, bv, t) * 1000) / 1000; }
-      else if (typeof av === 'boolean' || typeof bv === 'boolean') { out[k] = t >= 0.5 ? bv : av; }
       else { out[k] = t >= 0.5 ? bv : av; }
     });
     return out;
@@ -765,35 +1132,33 @@
     pushHistory(); selectedPreset = null; blend = 1;
     var keep = clone(S);
     S = Object.assign(clone(BASE), {
-      density: Math.round(rand(0.75, 1.3) * 100) / 100,
+      density: Math.round(rand(0.7, 1.8) * 100) / 100,
       radius: Math.round(rand(0, 20)),
       borderW: [0, 1, 1, 1.5, 2][Math.floor(rand(0, 5))],
-      scale: 1, shadow: Math.round(rand(0, 2.2) * 10) / 10, glow: Math.round(rand(0, 2.5) * 10) / 10,
+      scale: 1, shadow: Math.round(rand(0, 2.2) * 10) / 10, glow: Math.round(rand(0, 3.5) * 10) / 10,
       gradients: Math.random() < 0.5,
       paletteOn: true, h: Math.round(rand(0, 360)), s: Math.round(rand(6, 52)), l: Math.round(rand(4, 15)),
       accent: randHex(), accent2: randHex(),
-      neon: Math.random() < 0.3, pulse: Math.random() < 0.2,
+      neonAmt: Math.random() < 0.3 ? Math.round(rand(0.5, 2) * 20) / 20 : 0,
+      pulseAmt: Math.random() < 0.2 ? Math.round(rand(0.5, 2) * 20) / 20 : 0,
       chroma: Math.random() < 0.25 ? Math.round(rand(1, 4)) : 0
     });
     applyLocks(keep);
-    // never wipe an installed asset when randomizing the theme
     S.bgImage = keep.bgImage; S.bgFit = keep.bgFit; S.bgOpacity = keep.bgOpacity;
-    S.bgScrim = keep.bgScrim; S.bgBlur = keep.bgBlur;
+    S.bgScrim = keep.bgScrim; S.bgBlur = keep.bgBlur; S.loadedFonts = keep.loadedFonts;
     teardown(); apply(); toast('Randomized 🎲' + lockSummary());
   }
-  // re-apply any "kept" (locked) aspects from a previous state
   function applyLocks(keep) {
     if (locks.accent) { S.accent = keep.accent; S.accent2 = keep.accent2; }
     if (locks.hue) { S.h = keep.h; }
     if (locks.dark) { S.l = keep.l; S.paletteOn = keep.paletteOn; }
-    if (locks.surfaces) { S.gradients = keep.gradients; S.glow = keep.glow; S.shadow = keep.shadow; S.neon = keep.neon; }
+    if (locks.surfaces) { S.gradients = keep.gradients; S.glow = keep.glow; S.shadow = keep.shadow; S.neonAmt = keep.neonAmt; }
     if (locks.shape) { S.radius = keep.radius; S.density = keep.density; S.borderW = keep.borderW; }
   }
   function lockSummary() {
     var on = Object.keys(locks).filter(function (k) { return locks[k]; });
     return on.length ? ' (kept ' + on.join(', ') + ')' : '';
   }
-  // randomize a single random aspect (respecting locks)
   function randomizeOne() {
     pushHistory();
     var pool = [];
@@ -802,15 +1167,14 @@
     if (!locks.dark) pool.push(['shade', function () { S.paletteOn = true; S.l = Math.round(rand(4, 16)); }]);
     pool.push(['saturation', function () { S.paletteOn = true; S.s = Math.round(rand(6, 52)); }]);
     if (!locks.shape) pool.push(['radius', function () { S.radius = Math.round(rand(0, 20)); }]);
-    if (!locks.shape) pool.push(['density', function () { S.density = Math.round(rand(0.75, 1.3) * 100) / 100; }]);
-    if (!locks.surfaces) pool.push(['glow', function () { S.glow = Math.round(rand(0, 2.5) * 10) / 10; }]);
+    if (!locks.shape) pool.push(['density', function () { S.density = Math.round(rand(0.6, 2.4) * 100) / 100; }]);
+    if (!locks.surfaces) pool.push(['glow', function () { S.glow = Math.round(rand(0, 3.5) * 10) / 10; }]);
     if (!locks.surfaces) pool.push(['shadow', function () { S.shadow = Math.round(rand(0, 2.2) * 10) / 10; }]);
     if (!locks.surfaces) pool.push(['gradients', function () { S.gradients = !S.gradients; }]);
     if (!pool.length) { toast('Everything is locked'); return; }
     var pick = pool[Math.floor(Math.random() * pool.length)];
     pick[1](); teardown(); apply(); toast('Randomized: ' + pick[0]);
   }
-  // randomize how an installed background asset is presented (keeps the image)
   function randomizeAsset() {
     if (!S.bgImage) { toast('Insert an asset first'); return; }
     pushHistory();
@@ -823,9 +1187,9 @@
   function slightlyChange() {
     pushHistory();
     if (!S.paletteOn) S.paletteOn = true;
-    S.density = clampNum(S.density * rand(0.93, 1.07), 0.6, 1.5);
+    S.density = clampNum(S.density * rand(0.93, 1.07), 0.5, 3.0);
     S.radius = clampNum(S.radius + Math.round(rand(-2, 2)), 0, 22);
-    S.glow = clampNum(S.glow + rand(-0.3, 0.3), 0, 3);
+    S.glow = clampNum(S.glow + rand(-0.3, 0.3), 0, 6);
     S.shadow = clampNum(S.shadow + rand(-0.25, 0.25), 0, 2.5);
     S.h = (S.h + Math.round(rand(-16, 16)) + 360) % 360;
     S.s = clampNum(S.s + Math.round(rand(-5, 5)), 0, 60);
@@ -833,6 +1197,27 @@
     S.accent = lerpHex(S.accent || BASE.accent, randHex(), 0.18);
     teardown(); apply(); toast('Slightly changed ✦');
   }
+
+  /* ---- fonts ------------------------------------------------------------- */
+  function loadFont() {
+    var inp = panel.querySelector('#ul-font-name'); var name = (inp.value || '').trim();
+    if (!name) { toast('Type a Google font name'); inp.focus(); return; }
+    var family, url = '';
+    if (/^https?:\/\//i.test(name)) { url = name; family = name.split('/').pop().split('?')[0].replace(/\.(css|woff2?|ttf|otf)$/i, ''); }
+    else family = name;
+    if (!(S.loadedFonts || []).some(function (f) { return f.family === family; }))
+      S.loadedFonts = (S.loadedFonts || []).concat([{ family: family, url: url }]);
+    // add to the Font select and select it
+    var stack = "'" + family + "', system-ui, sans-serif";
+    var selEl = panel.querySelector('select[data-sel="fontFamily"]');
+    if (selEl && !Array.prototype.some.call(selEl.options, function (o) { return o.value === stack; })) {
+      var opt = document.createElement('option'); opt.value = stack; opt.textContent = family + ' (loaded)';
+      selEl.appendChild(opt);
+    }
+    S.fontFamily = stack; inp.value = '';
+    ensureFonts(); apply(); toast('Loaded font: ' + family);
+  }
+
   /* ---- user presets (save / load / delete) ------------------------------ */
   function getUserPresets() { try { return JSON.parse(localStorage.getItem(UPKEY)) || {}; } catch (e) { return {}; } }
   function setUserPresets(o) { try { localStorage.setItem(UPKEY, JSON.stringify(o)); } catch (e) {} }
@@ -840,10 +1225,14 @@
     var inp = panel.querySelector('#ul-preset-name'); var name = (inp.value || '').trim();
     if (!name) { toast('Name your preset first'); inp.focus(); return; }
     var up = getUserPresets(); up[name] = clone(S); setUserPresets(up);
-    inp.value = ''; renderUserPresets(); toast('Saved "' + name + '"');
+    inp.value = ''; renderUserPresets(); refreshPresetOptions(); toast('Saved "' + name + '"');
   }
   function deleteUserPreset(name) {
-    var up = getUserPresets(); delete up[name]; setUserPresets(up); renderUserPresets(); toast('Deleted "' + name + '"');
+    var up = getUserPresets(); delete up[name]; setUserPresets(up); renderUserPresets(); refreshPresetOptions(); toast('Deleted "' + name + '"');
+  }
+  function refreshPresetOptions() {
+    var ps = panel && panel.querySelector('[data-presetsel]'); if (!ps) return;
+    ps.innerHTML = presetOptions();
   }
   function renderUserPresets() {
     var box = panel && panel.querySelector('#ul-userpresets'); if (!box) return;
@@ -871,43 +1260,65 @@
     pickDot.style.display = 'block';
     document.addEventListener('mousemove', onPickMove, true);
     document.addEventListener('click', onPickClick, true);
+    window.addEventListener('scroll', repositionPick, true);
+    window.addEventListener('resize', repositionPick, true);
   }
   function exitIndividual() {
     document.body.classList.remove('uilab-picking');
     document.removeEventListener('mousemove', onPickMove, true);
     document.removeEventListener('click', onPickClick, true);
-    if (pickBox) pickBox.style.display = 'none';
+    window.removeEventListener('scroll', repositionPick, true);
+    window.removeEventListener('resize', repositionPick, true);
+    if (pickBox) { pickBox.style.display = 'none'; pickBox.classList.remove('locked'); }
     if (pickDot) pickDot.style.display = 'none';
   }
-  function inLab(el) { return !el || (panel && panel.contains(el)) || (el.id && String(el.id).indexOf('uilab') === 0) || (el.closest && el.closest('#uilab-panel,#uilab-toast')); }
+  function inLab(el) { return !el || (panel && panel.contains(el)) || (el.id && String(el.id).indexOf('uilab') === 0) || (el.closest && el.closest('#uilab-panel,#uilab-toast,#uilab-help,#uilab-cpop')); }
   function descEl(el) {
     var s = el.tagName.toLowerCase();
     if (el.id && String(el.id).indexOf('uilab') !== 0) s += '#' + el.id;
     else if (el.className && typeof el.className === 'string') { var c = el.className.trim().split(/\s+/)[0]; if (c) s += '.' + c; }
     return s;
   }
-  function onPickMove(e) {
-    if (pickDot) { pickDot.style.left = e.clientX + 'px'; pickDot.style.top = e.clientY + 'px'; }
-    var el = e.target;
-    if (inLab(el)) { pickBox.style.display = 'none'; return; }
+  function boxTo(el) {
     var r = el.getBoundingClientRect();
     pickBox.style.display = 'block';
     pickBox.style.left = r.left + 'px'; pickBox.style.top = r.top + 'px';
     pickBox.style.width = r.width + 'px'; pickBox.style.height = r.height + 'px';
     pickBox.querySelector('.tag').textContent = descEl(el);
   }
+  function onPickMove(e) {
+    if (selectedEl) return; // locked onto a selection — don't chase the pointer
+    if (pickDot) { pickDot.style.left = e.clientX + 'px'; pickDot.style.top = e.clientY + 'px'; }
+    var el = e.target;
+    if (inLab(el)) { pickBox.style.display = 'none'; return; }
+    boxTo(el);
+  }
+  function repositionPick() { if (selectedEl && pickBox) boxTo(selectedEl); }
   function onPickClick(e) {
-    if (inLab(e.target)) return; // let panel clicks work normally
+    if (inLab(e.target)) return;
     e.preventDefault(); e.stopPropagation();
-    selectElement(e.target);
+    if (selectedEl) { // a click elsewhere re-selects
+      selectElement(e.target);
+    } else {
+      selectElement(e.target);
+    }
   }
   function selectElement(el) {
     selectedEl = el;
+    boxTo(el);
     pickBox.classList.add('locked');
+    if (pickDot) pickDot.style.display = 'none';
     renderIndividual();
     var ind = panel.querySelector('#ul-ind');
     if (ind) ind.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    toast('Selected ' + descEl(el));
+    toast('Editing ' + descEl(el));
+  }
+  function deselectElement() {
+    selectedEl = null;
+    if (pickBox) pickBox.classList.remove('locked');
+    if (mode === 'individual' && pickDot) pickDot.style.display = 'block';
+    var body = panel.querySelector('#ul-ind-body');
+    if (body) body.innerHTML = '<div class="pick-hint">Click another element in the app to edit it. The green box latches onto what your pointer finds.</div>';
   }
   function ensureOrig(el) {
     for (var i = 0; i < origStyles.length; i++) if (origStyles[i].el === el) return;
@@ -918,29 +1329,171 @@
     origStyles.forEach(function (o) { if (o.style) o.el.setAttribute('style', o.style); else o.el.removeAttribute('style'); });
     origStyles = [];
     Array.prototype.slice.call(document.querySelectorAll('.uilab-inserted')).forEach(function (n) { n.remove(); });
+    if (indMap) indMap = new WeakMap();
     selectedEl = null; mode = 'global';
     var ind = panel && panel.querySelector('#ul-ind'); if (ind) ind.classList.add('disabled');
   }
+
+  /* ---- individual edit (full parity, inline + reversible) ---------------- */
   var IND_EFFECTS = [['', 'none'], ['blur(2px)', 'Blur'], ['brightness(1.4)', 'Brighten'],
     ['grayscale(1)', 'Grayscale'], ['drop-shadow(0 0 10px var(--accent))', 'Glow'],
     ['saturate(2)', 'Saturate'], ['invert(1)', 'Invert'], ['sepia(0.7)', 'Sepia']];
-  var IND_THINGS = ['Panel', 'Switch', 'Button', 'Badge', 'Divider', 'Label', 'Progress', 'Image', 'Gradient', 'Icon'];
+  var IND_THINGS = ['Panel', 'Switch', 'Button', 'Badge', 'Divider', 'Label', 'Progress', 'Image', 'Icon'];
+
+  function getInd(el) {
+    if (!indMap) indMap = new WeakMap();
+    var d = indMap.get(el); if (!d) { d = {}; indMap.set(el, d); } return d;
+  }
+  function isl(prop, label, min, max, step, unit) {
+    return '<div class="ul-row"><label>' + label + '</label>' +
+      '<input type="range" data-ik="' + prop + '" min="' + min + '" max="' + max + '" step="' + step + '">' +
+      '<span class="ul-numwrap"><input type="number" class="ul-num" data-iknum="' + prop + '" min="' + min + '" max="' + max + '" step="' + step + '">' +
+      (unit ? '<span class="ul-unit">' + unit + '</span>' : '') + '</span></div>';
+  }
   function renderIndividual() {
     var body = panel.querySelector('#ul-ind-body'); if (!body) return;
+    var cs = getComputedStyle(selectedEl);
+    var d = getInd(selectedEl);
+    var cur = function (k, fallback) { return d[k] != null ? d[k] : fallback; };
     body.innerHTML =
       '<div class="pick-hint">Editing <b>' + descEl(selectedEl) + '</b></div>' +
-      '<div class="ul-row"><label>Text colour</label><input type="color" data-ind="color"></div>' +
-      '<div class="ul-row"><label>Background</label><input type="color" data-ind="bg"></div>' +
-      '<div class="ul-row"><label>Gradient</label><input type="color" id="ind-g1" value="#5b6bf8">' +
-      '<input type="color" id="ind-g2" value="#ff4fa3"><button class="ul-mini" data-ind="gradient">Apply</button></div>' +
-      '<div class="ul-row"><label>Gradient angle</label><input type="range" id="ind-gang" min="0" max="360" step="5" value="135"></div>' +
-      '<div class="ul-row"><label>Insert JPEG</label><button class="ul-mini" data-ind="image">Choose…</button><span style="font-size:10px;color:#6f7384">resizable</span></div>' +
-      '<div class="ul-row"><label>Add effect</label><select data-ind="effect">' +
+
+      '<div class="ul-igroup">Geometry</div>' +
+      isl('radius', 'Corner radius', 0, 40, 1, 'px') +
+      isl('padding', 'Padding', 0, 48, 1, 'px') +
+      isl('borderW', 'Border width', 0, 8, 0.5, 'px') +
+      '<div class="ul-row"><label>Border color</label><input type="color" data-ic="borderColor"></div>' +
+
+      '<div class="ul-igroup">Color</div>' +
+      '<div class="ul-row"><label>Text color</label><input type="color" data-ic="color"></div>' +
+      '<div class="ul-row"><label>Background</label><input type="color" data-ic="bg"></div>' +
+
+      '<div class="ul-igroup">Gradient fill</div>' +
+      '<div class="ul-row"><label>Colors</label><input type="color" data-ig="g1" value="#5b6bf8">' +
+      '<input type="color" data-ig="g2" value="#ff4fa3">' +
+      '<button class="ul-mini" data-ind="gradon">Fill</button>' +
+      '<button class="ul-mini" data-ind="gradoff">Clear</button></div>' +
+      '<div class="ul-row"><label>Direction</label>' +
+      '<div class="ul-pad" id="ind-pad"><div class="pad-line"></div><div class="pad-dot"></div></div>' +
+      '<span class="ul-numwrap"><input type="number" class="ul-num" id="ind-gang-num" min="0" max="360" step="5" value="135"><span class="ul-unit">°</span></span></div>' +
+
+      '<div class="ul-igroup">Depth &amp; transform</div>' +
+      isl('glow', 'Glow', 0, 40, 1, 'px') +
+      isl('shadow', 'Shadow', 0, 30, 1, 'px') +
+      isl('opacity', 'Opacity', 0.1, 1, 0.05) +
+      isl('scale', 'Scale', 0.5, 1.6, 0.02, '×') +
+
+      '<div class="ul-igroup">Filters</div>' +
+      isl('bright', 'Brightness', 0.4, 2, 0.05) +
+      isl('sat', 'Saturate', 0, 3, 0.05) +
+      isl('iblur', 'Blur', 0, 10, 0.5, 'px') +
+      '<div class="ul-row"><label>Effect</label><select data-ieffect>' +
       IND_EFFECTS.map(function (e) { return '<option value="' + e[0] + '">' + e[1] + '</option>'; }).join('') + '</select></div>' +
-      '<div class="pick-hint" style="margin-top:6px">Insert into element</div>' +
+
+      '<div class="ul-igroup">Insert</div>' +
+      '<div class="ul-row"><label>Image (JPEG/PNG)</label><button class="ul-mini" data-ind="image">Choose…</button><span style="font-size:10px;color:#6f7384">resizable</span></div>' +
       '<div class="ul-things">' + IND_THINGS.map(function (t) { return '<button class="ul-thing" data-thing="' + t + '">+ ' + t + '</button>'; }).join('') + '</div>' +
-      '<div class="ul-row" style="margin-top:8px"><button class="ul-mini" data-ind="clearedits">Reset element</button>' +
+
+      '<div class="ul-row" style="margin-top:10px"><button class="ul-mini" data-ind="clearedits">Reset element</button>' +
       '<button class="ul-mini" data-ind="done">Done</button></div>';
+
+    // seed sliders from current computed values (so they start meaningful)
+    setIVal('radius', cur('radius', Math.round(parseFloat(cs.borderRadius) || 0)));
+    setIVal('padding', cur('padding', Math.round(parseFloat(cs.paddingTop) || 0)));
+    setIVal('borderW', cur('borderW', Math.round((parseFloat(cs.borderTopWidth) || 0) * 2) / 2));
+    setIVal('glow', cur('glow', 0));
+    setIVal('shadow', cur('shadow', 0));
+    setIVal('opacity', cur('opacity', Math.round((parseFloat(cs.opacity) || 1) * 20) / 20));
+    setIVal('scale', cur('scale', 1));
+    setIVal('bright', cur('bright', 1));
+    setIVal('sat', cur('sat', 1));
+    setIVal('iblur', cur('iblur', 0));
+    var gn = body.querySelector('#ind-gang-num'); if (gn) gn.value = (d.gradAngle == null ? 135 : d.gradAngle);
+    drawPad(d.gradAngle == null ? 135 : d.gradAngle);
+    wirePad();
+  }
+  function setIVal(prop, v) {
+    if (v == null) return;
+    var r = panel.querySelector('input[data-ik="' + prop + '"]'); if (r) r.value = v;
+    var n = panel.querySelector('input[data-iknum="' + prop + '"]'); if (n) n.value = v;
+  }
+  function indInput(t) {
+    if (!selectedEl) return;
+    ensureOrig(selectedEl);
+    var d = getInd(selectedEl);
+    if (t.hasAttribute('data-ik') || t.hasAttribute('data-iknum')) {
+      var prop = t.getAttribute('data-ik') || t.getAttribute('data-iknum');
+      var v = parseFloat(t.value); if (!isFinite(v)) return;
+      d[prop] = v;
+      var range = panel.querySelector('input[type=range][data-ik="' + prop + '"]');
+      var num = panel.querySelector('input[data-iknum="' + prop + '"]');
+      if (range && range !== t) range.value = v;
+      if (num && num !== t) num.value = v;
+    } else if (t.hasAttribute('data-ic')) {
+      d[t.getAttribute('data-ic')] = t.value;
+    } else if (t.hasAttribute('data-ig')) {
+      d[t.getAttribute('data-ig')] = t.value; if (d.gradOn) buildGrad(d);
+    }
+    applyIndividual(selectedEl);
+  }
+  function indSetEffect(v) { if (!selectedEl) return; ensureOrig(selectedEl); getInd(selectedEl).effect = v; applyIndividual(selectedEl); }
+  function buildGrad(d) {
+    if (d.g1 && d.g2) d.grad = 'linear-gradient(' + (d.gradAngle == null ? 135 : d.gradAngle) + 'deg,' + d.g1 + ',' + d.g2 + ')';
+  }
+  function applyIndividual(el) {
+    var d = getInd(el);
+    var s = el.style;
+    if (d.radius != null) s.borderRadius = d.radius + 'px';
+    if (d.padding != null) s.padding = d.padding + 'px';
+    if (d.borderW != null) { s.borderWidth = d.borderW + 'px'; s.borderStyle = 'solid'; }
+    if (d.borderColor) s.borderColor = d.borderColor;
+    if (d.color) s.color = d.color;
+    if (d.bg) s.backgroundColor = d.bg;
+    // gradient fill (paint-bucket): fills the element's background
+    if (d.gradOn && d.grad) s.backgroundImage = d.grad; else if (d.gradCleared) s.backgroundImage = 'none';
+    if (d.opacity != null) s.opacity = d.opacity;
+    s.transform = (d.scale != null && d.scale !== 1) ? 'scale(' + d.scale + ')' : '';
+    var bs = [];
+    if (d.glow) bs.push('0 0 ' + d.glow + 'px var(--accent,#5b6bf8)');
+    if (d.shadow) bs.push('0 ' + Math.round(d.shadow * 0.5) + 'px ' + d.shadow + 'px rgba(0,0,0,0.45)');
+    s.boxShadow = bs.join(',');
+    var f = [];
+    if (d.bright != null && d.bright !== 1) f.push('brightness(' + d.bright + ')');
+    if (d.sat != null && d.sat !== 1) f.push('saturate(' + d.sat + ')');
+    if (d.iblur) f.push('blur(' + d.iblur + 'px)');
+    if (d.effect) f.push(d.effect);
+    s.filter = f.join(' ');
+  }
+  /* gradient direction pad */
+  function drawPad(angle) {
+    var pad = panel.querySelector('#ind-pad'); if (!pad) return;
+    var dot = pad.querySelector('.pad-dot'), line = pad.querySelector('.pad-line');
+    var rad = (angle - 90) * Math.PI / 180; // 0deg = up in CSS gradients
+    var cx = 37, cy = 37, R = 30;
+    var x = cx + Math.cos(rad) * R, y = cy + Math.sin(rad) * R;
+    dot.style.left = x + 'px'; dot.style.top = y + 'px';
+    line.style.width = R + 'px';
+    line.style.transform = 'rotate(' + (angle - 90) + 'deg)';
+  }
+  function wirePad() {
+    var pad = panel.querySelector('#ind-pad'); if (!pad || pad._wired) return; pad._wired = true;
+    var dragging = false;
+    function set(e) {
+      var r = pad.getBoundingClientRect();
+      var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      var ang = Math.round((Math.atan2(dy, dx) * 180 / Math.PI + 90 + 360)) % 360;
+      var d = getInd(selectedEl); d.gradAngle = ang;
+      var gn = panel.querySelector('#ind-gang-num'); if (gn) gn.value = ang;
+      drawPad(ang); if (d.gradOn) { buildGrad(d); ensureOrig(selectedEl); applyIndividual(selectedEl); }
+    }
+    pad.addEventListener('mousedown', function (e) { dragging = true; set(e); e.preventDefault(); });
+    document.addEventListener('mousemove', function (e) { if (dragging) set(e); });
+    document.addEventListener('mouseup', function () { dragging = false; });
+    var gn = panel.querySelector('#ind-gang-num');
+    if (gn) gn.addEventListener('input', function () {
+      var a = clampNum(parseFloat(this.value) || 0, 0, 360); var d = getInd(selectedEl); d.gradAngle = a;
+      drawPad(a); if (d.gradOn) { buildGrad(d); ensureOrig(selectedEl); applyIndividual(selectedEl); }
+    });
   }
   function insertResizableImage(host, url) {
     var w = document.createElement('div'); w.className = 'uilab-inserted';
@@ -961,35 +1514,46 @@
       case 'Label': n.style.cssText = base + 'color:var(--text2,#8082a4);font-size:11px'; n.textContent = 'Label text'; break;
       case 'Progress': n.innerHTML = '<div style="height:6px;border-radius:4px;background:var(--bg3,#222)"><div style="width:62%;height:100%;border-radius:4px;background:var(--accent,#5b6bf8)"></div></div>'; n.style.cssText = base + 'width:100%'; break;
       case 'Image': n.style.cssText = base + 'width:120px;height:80px;border-radius:8px;background:linear-gradient(135deg,#5b6bf8,#ff4fa3);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px'; n.textContent = 'image'; break;
-      case 'Gradient': n.style.cssText = base + 'width:100%;height:48px;border-radius:8px;background:linear-gradient(90deg,var(--accent,#5b6bf8),#ff4fa3)'; break;
       case 'Icon': n.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#5b6bf8)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>'; n.style.cssText = base; break;
       default: n.textContent = type;
     }
     host.appendChild(n);
   }
-  function indAction(name, t) {
+  function indAction(name) {
     if (!selectedEl) { toast('Pick an element first'); return; }
-    ensureOrig(selectedEl);
-    if (name === 'gradient') {
-      var g1 = panel.querySelector('#ind-g1').value, g2 = panel.querySelector('#ind-g2').value,
-        ang = panel.querySelector('#ind-gang').value;
-      selectedEl.style.backgroundImage = 'linear-gradient(' + ang + 'deg,' + g1 + ',' + g2 + ')';
-    } else if (name === 'image') { indFile.click(); }
-    else if (name === 'clearedits') {
+    var d = getInd(selectedEl);
+    if (name === 'gradon') {
+      ensureOrig(selectedEl);
+      d.g1 = d.g1 || (panel.querySelector('[data-ig="g1"]') || {}).value || '#5b6bf8';
+      d.g2 = d.g2 || (panel.querySelector('[data-ig="g2"]') || {}).value || '#ff4fa3';
+      if (d.gradAngle == null) d.gradAngle = 135;
+      d.gradOn = true; d.gradCleared = false; buildGrad(d); applyIndividual(selectedEl); toast('Gradient fill applied');
+    } else if (name === 'gradoff') {
+      ensureOrig(selectedEl); d.gradOn = false; d.gradCleared = true; applyIndividual(selectedEl); toast('Gradient cleared');
+    } else if (name === 'image') {
+      // rebuild a fresh picker each time so the dialog reliably opens
+      var picker = mkFileInput('image/*', function (f) {
+        var rd = new FileReader();
+        rd.onload = function () { ensureOrig(selectedEl); insertResizableImage(selectedEl, rd.result); toast('Resizable image inserted'); };
+        rd.readAsDataURL(f);
+        setTimeout(function () { picker.remove(); }, 500);
+      });
+      picker.click();
+    } else if (name === 'clearedits') {
       var o = origStyles.filter(function (x) { return x.el === selectedEl; })[0];
       if (o) { o.style ? selectedEl.setAttribute('style', o.style) : selectedEl.removeAttribute('style'); }
       Array.prototype.slice.call(selectedEl.querySelectorAll('.uilab-inserted')).forEach(function (n) { n.remove(); });
-      toast('Element reset');
-    } else if (name === 'done') { var b = panel.querySelector('#ul-ind-body'); if (pickBox) pickBox.classList.remove('locked'); }
+      if (indMap) indMap.set(selectedEl, {});
+      renderIndividual(); toast('Element reset');
+    } else if (name === 'done') {
+      deselectElement();
+    }
   }
 
   /* ---- wiring for the extension controls --------------------------------- */
   function wireExt() {
-    // snapshot before any style-changing interaction (for Undo)
     panel.addEventListener('pointerdown', function (e) {
-      // one undo-snapshot per gesture on continuous controls, presets & preset loads
-      // (randomize / randomize-one / nudge push their own history inside the function)
-      if (e.target.closest('input[type=range],input[type=color],select,.ul-sw,.ul-preset,[data-blend],[data-up]')) pushHistory();
+      if (e.target.closest('input[type=range][data-k],input.ul-num[data-num],input[type=color][data-c],select[data-sel],.ul-sw,[data-blend],[data-blendnum],[data-up]')) pushHistory();
     }, true);
 
     panel.addEventListener('click', function (e) {
@@ -999,28 +1563,19 @@
       var x = e.target.closest('[data-x]');
       if (x) {
         var a = x.getAttribute('data-x');
-        if (a === 'undo') undo();
-        else if (a === 'random') randomize();
+        if (a === 'random') randomize();
         else if (a === 'randomone') randomizeOne();
         else if (a === 'nudge') slightlyChange();
         else if (a === 'randasset') randomizeAsset();
         else if (a === 'savepreset') saveUserPreset();
+        else if (a === 'loadfont') loadFont();
         return;
       }
       var up = e.target.closest('[data-up]'); if (up) { applyPreset(up.getAttribute('data-up')); return; }
       var upd = e.target.closest('[data-upd]'); if (upd) { deleteUserPreset(upd.getAttribute('data-upd')); return; }
       var th = e.target.closest('[data-thing]'); if (th) { if (!selectedEl) { toast('Pick an element first'); return; } ensureOrig(selectedEl); insertThing(th.getAttribute('data-thing'), selectedEl); return; }
       var ind = e.target.closest('[data-ind]');
-      if (ind && (ind.tagName === 'BUTTON')) { indAction(ind.getAttribute('data-ind'), ind); return; }
-    });
-
-    panel.addEventListener('input', function (e) {
-      var ind = e.target.getAttribute('data-ind');
-      if (!ind || !selectedEl) return;
-      ensureOrig(selectedEl);
-      if (ind === 'color') selectedEl.style.color = e.target.value;
-      else if (ind === 'bg') selectedEl.style.backgroundColor = e.target.value;
-      else if (ind === 'effect') selectedEl.style.filter = e.target.value;
+      if (ind && ind.tagName === 'BUTTON') { indAction(ind.getAttribute('data-ind')); return; }
     });
   }
 
@@ -1029,7 +1584,7 @@
 
   /* ---- open / close ------------------------------------------------------ */
   function open() { if (!mounted) buildPanel(); requestAnimationFrame(function () { panel.classList.add('open'); }); }
-  function close() { if (panel) panel.classList.remove('open'); }
+  function close() { if (panel) panel.classList.remove('open'); hideHelp(); closeCpop(); }
   function toggle() { if (panel && panel.classList.contains('open')) close(); else open(); }
 
   document.addEventListener('keydown', function (e) {
@@ -1040,7 +1595,7 @@
   if (load()) apply();
 
   window.UILab = { open: open, close: close, toggle: toggle, apply: apply,
-    teardown: teardown, undo: undo, randomize: randomize, setMode: setMode,
+    teardown: teardown, undo: undo, redo: redo, randomize: randomize, setMode: setMode,
     reset: function () { S = clone(BASE); blend = 1; selectedPreset = null; teardown(); apply(); },
     get state() { return S; } };
 })();
