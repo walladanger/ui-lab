@@ -123,6 +123,7 @@
     fxBypass: false, sfxBypass: false,
     // texture overlays — intensity only; >0 = on (slider hard-left = off)
     scanlinesAmt: 0, noiseAmt: 0, vignetteAmt: 0, animateAccentAmt: 0,
+    animateAccentMode: 'spectrum', animateAccentColors: ['#5b6bf8', '#ff4fa3', '#22d3ee'], animateAccentSpeed: 1,
     paletteOn: false, h: 232, s: 30, l: 8,
     accent: '', accent2: '', sidebarW: 248,
     fillOn: false, fillColor: '#15161c', textColor: '',
@@ -488,18 +489,32 @@
 
   /* ---- animated accent --------------------------------------------------- */
   var accentTimer = null;
+  function setAccentColor(c) {
+    var r = document.documentElement.style;
+    r.setProperty('--accent', c);
+    if (/^#/.test(c)) { var rgb = hexToRgb(c); r.setProperty('--accent-bg', 'rgba(' + rgb + ',0.12)'); r.setProperty('--accent-border', 'rgba(' + rgb + ',0.4)'); }
+    else { r.setProperty('--accent-bg', c.replace(/\)$/, ' / 0.12)')); r.setProperty('--accent-border', c.replace(/\)$/, ' / 0.4)')); }
+  }
   function applyAnim() {
     var want = S.animateAccentAmt > 0 && !S.fxBypass;
     if (want && !accentTimer) {
-      var hue = 0;
+      var t = 0;
       accentTimer = setInterval(function () {
-        hue = (hue + 2) % 360;
-        var sat = Math.round(85 * Math.min(1, S.animateAccentAmt));
-        var c = 'hsl(' + hue + ',' + sat + '%,65%)';
-        document.documentElement.style.setProperty('--accent', c);
-        document.documentElement.style.setProperty('--accent-bg', 'hsl(' + hue + ',' + sat + '%,65% / 0.12)');
-        document.documentElement.style.setProperty('--accent-border', 'hsl(' + hue + ',85%,65% / 0.4)');
-      }, 60);
+        t += 0.02 * (S.animateAccentSpeed || 1);
+        var cols = (S.animateAccentColors || []).filter(function (x) { return x; });
+        var c;
+        if (S.animateAccentMode === 'pulse' && cols.length >= 1) {
+          var k = Math.sin(t) * 0.5 + 0.5;            // 0..1 ease
+          c = lerpHex(cols[0], cols[1] || cols[0], k);
+        } else if (S.animateAccentMode === 'cycle' && cols.length >= 1) {
+          var n = cols.length, pos = (t * 0.5) % n, i = Math.floor(pos);
+          c = lerpHex(cols[i], cols[(i + 1) % n], pos - i);
+        } else {                                       // spectrum (full hue cycle)
+          var hue = Math.round((t * 36) % 360), sat = Math.round(85 * Math.min(1, S.animateAccentAmt));
+          c = 'hsl(' + hue + ',' + sat + '%,65%)';
+        }
+        setAccentColor(c);
+      }, 50);
     } else if (!want && accentTimer) {
       clearInterval(accentTimer); accentTimer = null; applyVars();
     }
@@ -850,7 +865,12 @@
         slider('scanlinesAmt', 'Scanlines', 0, 2, 0.05) +
         slider('noiseAmt', 'Noise', 0, 2, 0.05) +
         slider('vignetteAmt', 'Vignette', 0, 2, 0.05) +
-        slider('animateAccentAmt', 'Animate accent', 0, 2, 0.05), true) +
+        slider('animateAccentAmt', 'Animate accent', 0, 2, 0.05) +
+        '<div class="ul-row"><label>· Animate mode</label><select data-sel="animateAccentMode">' +
+        '<option value="spectrum">Spectrum (full hue)</option><option value="pulse">Pulse 2 colors</option><option value="cycle">Cycle colors</option></select></div>' +
+        '<div class="ul-row"><label>· Animate colors</label>' +
+        '<input type="color" data-anim="0"><input type="color" data-anim="1"><input type="color" data-anim="2"></div>' +
+        slider('animateAccentSpeed', 'Animate speed', 0.2, 4, 0.1, '×'), true) +
 
       // SPECIAL EFFECTS
       sec('Special Effects',
@@ -932,6 +952,8 @@
       // blend slider + its number box
       if (t.hasAttribute('data-blend')) { blendInto(parseFloat(t.value)); return; }
       if (t.hasAttribute('data-blendnum')) { var bv = parseFloat(t.value); if (isFinite(bv)) blendInto(clampNum(bv / 100, 0, 1)); return; }
+      // animate-accent color slots
+      if (t.hasAttribute('data-anim')) { var ai = +t.getAttribute('data-anim'); S.animateAccentColors = (S.animateAccentColors || []).slice(); S.animateAccentColors[ai] = t.value; apply(); return; }
       // colors / selects / urls
       var c = t.getAttribute('data-c'), sl = t.getAttribute('data-sel'), u = t.getAttribute('data-url');
       if (c) { S[c] = t.value; apply(); return; }
@@ -1128,6 +1150,9 @@
     panel.querySelectorAll('[data-c]').forEach(function (el) {
       var k = el.getAttribute('data-c');
       el.value = S[k] || (k === 'textColor' ? '#cfd2dd' : k === 'fillColor' ? '#15161c' : BASE.accent);
+    });
+    panel.querySelectorAll('[data-anim]').forEach(function (el) {
+      el.value = (S.animateAccentColors || [])[+el.getAttribute('data-anim')] || '#5b6bf8';
     });
     panel.querySelectorAll('[data-sel]').forEach(function (el) {
       el.value = S[el.getAttribute('data-sel')] || '';
@@ -1538,13 +1563,17 @@
       '<div class="ul-row"><label>Background</label><input type="color" data-ic="bg"></div>' +
 
       '<div class="ul-igroup">Gradient fill</div>' +
+      '<div class="ul-row"><label>Type</label><select data-ig="gradType">' +
+      '<option value="linear">Linear</option><option value="radial">Radial</option><option value="conic">Conic</option></select></div>' +
       '<div class="ul-row"><label>Colors</label><input type="color" data-ig="g1" value="#5b6bf8">' +
       '<input type="color" data-ig="g2" value="#ff4fa3">' +
-      '<button class="ul-mini" data-ind="gradon">Fill</button>' +
-      '<button class="ul-mini" data-ind="gradoff">Clear</button></div>' +
+      '<input type="color" data-ig="g3" value="#22d3ee">' +
+      '<button class="ul-mini" data-ind="grad3" title="Use a 3rd color stop">3rd</button></div>' +
       '<div class="ul-row"><label>Direction</label>' +
       '<div class="ul-pad" id="ind-pad"><div class="pad-line"></div><div class="pad-dot"></div></div>' +
       '<span class="ul-numwrap"><input type="number" class="ul-num" id="ind-gang-num" min="0" max="360" step="5" value="135"><span class="ul-unit">°</span></span></div>' +
+      '<div class="ul-row"><label>Apply</label><button class="ul-mini" data-ind="gradon">' + icon('gradient', 14) + 'Fill</button>' +
+      '<button class="ul-mini" data-ind="gradoff">Clear</button></div>' +
 
       '<div class="ul-igroup">Depth &amp; transform</div>' +
       isl('glow', 'Glow', 0, 40, 1, 'px') +
@@ -1611,6 +1640,9 @@
       var b = body.querySelector('[data-ind="' + k + '"]'); if (b) b.classList.toggle('on', !!d[k]);
     });
     var gn = body.querySelector('#ind-gang-num'); if (gn) gn.value = (d.gradAngle == null ? 135 : d.gradAngle);
+    var gt = body.querySelector('[data-ig="gradType"]'); if (gt && d.gradType) gt.value = d.gradType;
+    var b3 = body.querySelector('[data-ind="grad3"]'); if (b3) b3.classList.toggle('on', !!d.grad3);
+    if (d.g3) { var c3 = body.querySelector('[data-ig="g3"]'); if (c3) c3.value = d.g3; }
     drawPad(d.gradAngle == null ? 135 : d.gradAngle);
     wirePad();
   }
@@ -1640,7 +1672,12 @@
   }
   function indSetEffect(v) { if (!selectedEl) return; ensureOrig(selectedEl); getInd(selectedEl).effect = v; applyIndividual(selectedEl); }
   function buildGrad(d) {
-    if (d.g1 && d.g2) d.grad = 'linear-gradient(' + (d.gradAngle == null ? 135 : d.gradAngle) + 'deg,' + d.g1 + ',' + d.g2 + ')';
+    if (!d.g1 || !d.g2) return;
+    var stops = d.g1 + ',' + d.g2 + (d.grad3 && d.g3 ? ',' + d.g3 : '');
+    var ang = (d.gradAngle == null ? 135 : d.gradAngle);
+    if (d.gradType === 'radial') d.grad = 'radial-gradient(circle,' + stops + ')';
+    else if (d.gradType === 'conic') d.grad = 'conic-gradient(from ' + ang + 'deg,' + stops + ')';
+    else d.grad = 'linear-gradient(' + ang + 'deg,' + stops + ')';
   }
   function applyIndividual(el) {
     var d = getInd(el);
@@ -1753,8 +1790,15 @@
       ensureOrig(selectedEl);
       d.g1 = d.g1 || (panel.querySelector('[data-ig="g1"]') || {}).value || '#5b6bf8';
       d.g2 = d.g2 || (panel.querySelector('[data-ig="g2"]') || {}).value || '#ff4fa3';
+      d.g3 = d.g3 || (panel.querySelector('[data-ig="g3"]') || {}).value || '#22d3ee';
+      d.gradType = d.gradType || (panel.querySelector('[data-ig="gradType"]') || {}).value || 'linear';
       if (d.gradAngle == null) d.gradAngle = 135;
       d.gradOn = true; d.gradCleared = false; buildGrad(d); applyIndividual(selectedEl); toast('Gradient fill applied');
+    } else if (name === 'grad3') {
+      d.grad3 = !d.grad3;
+      var b3 = panel.querySelector('[data-ind="grad3"]'); if (b3) b3.classList.toggle('on', !!d.grad3);
+      d.g3 = d.g3 || (panel.querySelector('[data-ig="g3"]') || {}).value || '#22d3ee';
+      if (d.gradOn) { ensureOrig(selectedEl); buildGrad(d); applyIndividual(selectedEl); }
     } else if (name === 'gradoff') {
       ensureOrig(selectedEl); d.gradOn = false; d.gradCleared = true; applyIndividual(selectedEl); toast('Gradient cleared');
     } else if (name === 'image') {
