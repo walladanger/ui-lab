@@ -63,6 +63,36 @@
     ['Google Fonts', 'https://fonts.google.com/', 'fonts']
   ];
 
+  /* curated Google Fonts offered as ready-to-pick presets in the Font selector.
+   * Picking one sets the font stack; ensureFonts() auto-injects the webfont from
+   * the Google Fonts CDN. Override/extend via UILAB_CONFIG.googleFonts. */
+  var GOOGLE_FONTS = CFG.googleFonts || {
+    Sans: ['Inter', 'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Poppins',
+      'Raleway', 'Nunito', 'Work Sans', 'Rubik', 'DM Sans', 'Manrope', 'Outfit'],
+    Serif: ['Merriweather', 'Playfair Display', 'Lora', 'Roboto Slab', 'PT Serif', 'Bitter'],
+    Mono: ['Roboto Mono', 'JetBrains Mono', 'Fira Code', 'Space Mono', 'IBM Plex Mono', 'Source Code Pro'],
+    Display: ['Oswald', 'Bebas Neue', 'Anton', 'Righteous', 'Archivo Black'],
+    Handwriting: ['Pacifico', 'Caveat', 'Dancing Script']
+  };
+  var GF_FALLBACK = { Sans: 'sans-serif', Serif: 'serif', Mono: 'monospace', Display: 'sans-serif', Handwriting: 'cursive' };
+  var GOOGLE_FAMILIES = {};
+  Object.keys(GOOGLE_FONTS).forEach(function (cat) {
+    GOOGLE_FONTS[cat].forEach(function (f) { GOOGLE_FAMILIES[f] = GF_FALLBACK[cat] || 'sans-serif'; });
+  });
+  function gfStack(family) { return "'" + family + "', " + (GOOGLE_FAMILIES[family] || 'sans-serif'); }
+  function fontOptions() {
+    var html = '<option value="">Inter (default)</option>' +
+      '<option value="ui-monospace, Consolas, monospace">Monospace (system)</option>' +
+      '<option value="Georgia, serif">Serif (system)</option>' +
+      '<option value="system-ui, sans-serif">System UI</option>';
+    Object.keys(GOOGLE_FONTS).forEach(function (cat) {
+      html += '<optgroup label="Google · ' + cat + '">';
+      GOOGLE_FONTS[cat].forEach(function (f) { html += '<option value="' + gfStack(f) + '">' + f + '</option>'; });
+      html += '</optgroup>';
+    });
+    return html;
+  }
+
   /* ---- baseline (what the app ships with) -------------------------------- */
   var BASE = {
     radius: 11, density: 1, shadow: 1, glow: 1, gradients: true, borderW: 1,
@@ -393,16 +423,22 @@
   }
 
   /* ---- loaded fonts ------------------------------------------------------ */
+  function injectFont(family, url) {
+    var id = 'uilab-font-' + family.replace(/[^a-z0-9]/gi, '');
+    if (document.getElementById(id)) return;
+    var link = document.createElement('link');
+    link.id = id; link.rel = 'stylesheet';
+    link.href = url || ('https://fonts.googleapis.com/css2?family=' +
+      encodeURIComponent(family).replace(/%20/g, '+') + ':wght@300;400;500;600;700&display=swap');
+    document.head.appendChild(link);
+  }
+  // the Google family referenced by a font stack like "'Roboto Mono', monospace"
+  function gfFamilyOf(stack) { var m = (stack || '').match(/^\s*'([^']+)'/); return m && GOOGLE_FAMILIES[m[1]] ? m[1] : null; }
   function ensureFonts() {
-    (S.loadedFonts || []).forEach(function (f) {
-      var id = 'uilab-font-' + f.family.replace(/[^a-z0-9]/gi, '');
-      if (document.getElementById(id)) return;
-      var link = document.createElement('link');
-      link.id = id; link.rel = 'stylesheet';
-      link.href = f.url || ('https://fonts.googleapis.com/css2?family=' +
-        encodeURIComponent(f.family).replace(/%20/g, '+') + ':wght@300;400;500;600;700&display=swap');
-      document.head.appendChild(link);
-    });
+    (S.loadedFonts || []).forEach(function (f) { injectFont(f.family, f.url); });
+    // a preset Google font selected from the dropdown auto-loads its webfont
+    var fam = gfFamilyOf(S.fontFamily);
+    if (fam) injectFont(fam, '');
   }
 
   /* ---- inserted background asset ----------------------------------------- */
@@ -695,12 +731,9 @@
         slider('scale', 'UI scale', 0.7, 1.3, 0.01, '×') +
         slider('sidebarW', 'Sidebar width', 180, 360, 2, 'px') +
         '<div class="ul-row"><label>Font</label><select data-sel="fontFamily">' +
-        '<option value="">Inter (default)</option>' +
-        '<option value="ui-monospace, Consolas, monospace">Monospace</option>' +
-        '<option value="Georgia, serif">Serif</option>' +
-        '<option value="system-ui, sans-serif">System</option>' +
+        fontOptions() +
         '</select></div>' +
-        '<div class="ul-row"><label>Load font</label><input class="ul-url" id="ul-font-name" type="text" placeholder="Google font name…">' +
+        '<div class="ul-row"><label>Load font</label><input class="ul-url" id="ul-font-name" type="text" placeholder="any Google font name…">' +
         '<button class="ul-mini" data-x="loadfont">Load</button></div>') +
 
       // COLOR

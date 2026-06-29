@@ -98,8 +98,11 @@ next to it — drag the slider or type an exact value (out-of-range values clamp
   (`uilab:presets`) **and** travel inside Save/Load files.
 - **Layout & Spacing** — density (**0.5×–3.0×**), corner radius, border width,
   UI scale (uses `zoom`, which reflows layout so nothing overflows or clips),
-  sidebar width, and font — including **Load font** to pull in any Google font
-  by name (or a stylesheet URL) and apply it.
+  sidebar width, and font. The Font dropdown ships with a **curated set of
+  Google Fonts** as ready-to-pick presets (Sans / Serif / Mono / Display /
+  Handwriting) — selecting one auto-loads the webfont from the Google Fonts CDN.
+  **Load font** still pulls in any other Google font by name (or a stylesheet
+  URL). Override the curated list via `UILAB_CONFIG.googleFonts`.
 - **Color** — accent + accent-2 pickers, a **Surface fill** color with a Fill
   toggle (paint every surface one flat color), and a text-color override. Every
   color swatch (here and in Individual edit) opens a built-in picker
