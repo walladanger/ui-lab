@@ -103,11 +103,14 @@ next to it — drag the slider or type an exact value (out-of-range values clamp
   Handwriting) — selecting one auto-loads the webfont from the Google Fonts CDN.
   **Load font** still pulls in any other Google font by name (or a stylesheet
   URL). Override the curated list via `UILAB_CONFIG.googleFonts`.
-- **Color** — accent + accent-2 pickers, a **Surface fill** color with a Fill
-  toggle (paint every surface one flat color), and a text-color override. Every
-  color swatch (here and in Individual edit) opens a built-in picker
-  (saturation/value square + hue strip + hex field) with an **OK** button to
-  close it — no native OS dialog.
+- **Color** — accent + accent-2 pickers, a **Surface fill** color, and a
+  text-color override. Surface fill has two ways to apply it: the **Fill toggle**
+  paints every surface one flat color, while the **paint-bucket icon** is a
+  click-to-fill tool — click it, then click any area in the app to fill just that
+  element with the chosen color (a labelled highlight box follows your pointer;
+  Esc stops; fills are reversible via Reset / Disable). Every color swatch (here
+  and in Individual edit) opens a built-in picker (saturation/value square + hue
+  strip + hex field) with an **OK** button to close it — no native OS dialog.
 - **Surfaces** — generate a full dark palette from hue / saturation / darkness.
 - **Depth & Impact** — shadow depth, **accent glow (0–6)** — the active/glow
   ring is drawn so it stays **solid all the way around** (never clipped by an

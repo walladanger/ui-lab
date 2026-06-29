@@ -630,6 +630,14 @@
     '#uilab-pick-box .tag{position:absolute;top:-18px;left:-2px;background:#13c46a;color:#04210f;font:600 9px Inter,sans-serif;padding:1px 6px;border-radius:4px;white-space:nowrap}' +
     '#uilab-pick-dot{position:fixed;z-index:99991;pointer-events:none;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#7dffba,#2bff88 55%,transparent 72%);box-shadow:0 0 12px 3px rgba(43,255,136,.8);transform:translate(-50%,-50%);display:none}' +
     'body.uilab-picking{cursor:crosshair!important}' +
+    /* paint-bucket fill tool */
+    '.ul-icobtn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;background:#1d1f27;border:1px solid #2e313c;color:#aeb3c2;border-radius:5px;cursor:pointer;flex-shrink:0;padding:0}' +
+    '.ul-icobtn:hover{background:#262934;color:#fff;border-color:#3b4ad0}' +
+    '.ul-icobtn.on{background:#b4751f;border-color:#ffb454;color:#fff}' +
+    '.ul-icobtn svg{width:14px;height:14px;display:block}' +
+    'body.uilab-filling,body.uilab-filling *{cursor:crosshair!important}' +
+    '#uilab-fill-box{position:fixed;z-index:99990;pointer-events:none;border:2px solid #ffb454;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 14px rgba(255,180,84,.55);background:rgba(255,180,84,.1);transition:all .04s linear;display:none}' +
+    '#uilab-fill-box .tag{position:absolute;top:-18px;left:-2px;background:#ffb454;color:#3a1d04;font:600 9px Inter,sans-serif;padding:1px 6px;border-radius:4px;white-space:nowrap}' +
     '.uilab-inserted{box-sizing:border-box}';
 
   /* ---- control builders -------------------------------------------------- */
@@ -743,7 +751,10 @@
         color('accent', 'Accent') +
         color('accent2', 'Accent 2') +
         '<div class="ul-row"><label>Surface fill</label><input type="color" data-c="fillColor">' +
+        '<button class="ul-icobtn" data-act="fillpick" title="Paint bucket — click, then click an area in the app to fill it with this color">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11.5 11 5l7 7-6 6a1.8 1.8 0 0 1-2.5 0L5 13.8a1.6 1.6 0 0 1 0-2.3Z"/><path d="m7 7 9 9"/><path d="M19.5 15c.9 1.1 1.4 2 1.4 2.7a1.4 1.4 0 0 1-2.8 0c0-.7.5-1.6 1.4-2.7Z" fill="currentColor"/></svg></button>' +
         '<div class="ul-sw" data-t="fillOn"></div></div>' +
+        '<div class="ul-note">Fill toggle paints every surface; the paint-bucket fills one area you click (reversible).</div>' +
         color('textColor', 'Text color')) +
 
       // SURFACES
@@ -916,6 +927,7 @@
       if (actEl) {
         var act = actEl.getAttribute('data-act');
         if (act === 'bgfile') fileInput.click();
+        else if (act === 'fillpick') toggleFillMode();
         else if (act === 'bgclear') { S.bgImage = ''; apply(); toast('Background cleared'); }
         else if (act === 'load') loadInput.click();
         else if (act === 'save') saveFile();
@@ -1060,6 +1072,7 @@
     var ind = panel.querySelector('#ul-ind'); if (ind) ind.classList.toggle('disabled', mode !== 'individual');
     panel.querySelectorAll('[data-lock]').forEach(function (b) { b.classList.toggle('on', !!locks[b.getAttribute('data-lock')]); });
     var ra = panel.querySelector('#ul-randasset'); if (ra) ra.style.display = S.bgImage ? 'block' : 'none';
+    syncFillBtn();
   }
 
   function applyPreset(name) {
@@ -1280,7 +1293,7 @@
   /* ---- global / individual mode + live element picker -------------------- */
   function setMode(m) {
     mode = m;
-    if (m === 'individual') enterIndividual(); else exitIndividual();
+    if (m === 'individual') { exitFillMode(); enterIndividual(); } else exitIndividual();
     syncControls();
   }
   function enterIndividual() {
@@ -1359,6 +1372,7 @@
   }
   function restoreIndividual() {
     exitIndividual();
+    exitFillMode();
     origStyles.forEach(function (o) { if (o.style) o.el.setAttribute('style', o.style); else o.el.removeAttribute('style'); });
     origStyles = [];
     Array.prototype.slice.call(document.querySelectorAll('.uilab-inserted')).forEach(function (n) { n.remove(); });
@@ -1366,6 +1380,52 @@
     selectedEl = null; mode = 'global';
     var ind = panel && panel.querySelector('#ul-ind'); if (ind) ind.classList.add('disabled');
   }
+
+  /* ---- paint-bucket fill tool (click an area to fill it with fillColor) --- */
+  var fillMode = false, fillBox = null;
+  function toggleFillMode() { fillMode ? exitFillMode() : enterFillMode(); }
+  function enterFillMode() {
+    if (mode === 'individual') { toast('Switch to Global to use the paint bucket'); return; }
+    fillMode = true;
+    document.body.classList.add('uilab-filling');
+    if (!fillBox) { fillBox = document.createElement('div'); fillBox.id = 'uilab-fill-box'; fillBox.innerHTML = '<div class="tag"></div>'; document.body.appendChild(fillBox); }
+    fillBox.style.display = 'none';
+    document.addEventListener('mousemove', onFillMove, true);
+    document.addEventListener('click', onFillClick, true);
+    document.addEventListener('keydown', onFillKey, true);
+    syncFillBtn();
+    toast('Paint bucket: click an area to fill • Esc to stop');
+  }
+  function exitFillMode() {
+    if (!fillMode) { syncFillBtn(); return; }
+    fillMode = false;
+    document.body.classList.remove('uilab-filling');
+    document.removeEventListener('mousemove', onFillMove, true);
+    document.removeEventListener('click', onFillClick, true);
+    document.removeEventListener('keydown', onFillKey, true);
+    if (fillBox) fillBox.style.display = 'none';
+    syncFillBtn();
+  }
+  function onFillKey(e) { if (e.key === 'Escape') { e.preventDefault(); exitFillMode(); } }
+  function onFillMove(e) {
+    var el = e.target;
+    if (inLab(el)) { fillBox.style.display = 'none'; return; }
+    var r = el.getBoundingClientRect();
+    fillBox.style.display = 'block';
+    fillBox.style.left = r.left + 'px'; fillBox.style.top = r.top + 'px';
+    fillBox.style.width = r.width + 'px'; fillBox.style.height = r.height + 'px';
+    fillBox.querySelector('.tag').textContent = 'fill ' + descEl(el);
+  }
+  function onFillClick(e) {
+    if (inLab(e.target)) return;
+    e.preventDefault(); e.stopPropagation();
+    var el = e.target;
+    ensureOrig(el);
+    el.style.backgroundColor = S.fillColor;
+    el.style.backgroundImage = 'none';
+    toast('Filled ' + descEl(el));
+  }
+  function syncFillBtn() { var b = panel && panel.querySelector('[data-act="fillpick"]'); if (b) b.classList.toggle('on', fillMode); }
 
   /* ---- individual edit (full parity, inline + reversible) ---------------- */
   var IND_EFFECTS = [['', 'none'], ['blur(2px)', 'Blur'], ['brightness(1.4)', 'Brighten'],
@@ -1617,7 +1677,7 @@
 
   /* ---- open / close ------------------------------------------------------ */
   function open() { if (!mounted) buildPanel(); requestAnimationFrame(function () { panel.classList.add('open'); }); }
-  function close() { if (panel) panel.classList.remove('open'); hideHelp(); closeCpop(); }
+  function close() { if (panel) panel.classList.remove('open'); hideHelp(); closeCpop(); exitFillMode(); }
   function toggle() { if (panel && panel.classList.contains('open')) close(); else open(); }
 
   document.addEventListener('keydown', function (e) {
