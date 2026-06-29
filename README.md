@@ -138,6 +138,13 @@ next to it — drag the slider or type an exact value (out-of-range values clamp
   pulse glow — each a single intensity slider (zero = off). All effect ranges go
   twice as far as before for more extreme looks.
 
+- **UI Lab Settings** (amber section, visually distinct so it isn't confused
+  with the theming controls) — these change UI Lab itself, not your app: panel
+  **transparency**, **contrast**, **scale**, **dock side** (left/right), hover
+  **help popups on/off**, **help transparency**, plus a **Reset UI Lab
+  settings** button. Persisted under their own `uilab:settings` key, so the
+  app's Reset / Disable doesn't wipe them.
+
 > Individual-mode edits use inline styles + inserted nodes tracked for clean
 > removal; they apply for the session and are wiped by Reset / Disable (they are
 > not persisted across reloads). Bypass toggles silence a whole section while

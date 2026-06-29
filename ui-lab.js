@@ -206,6 +206,40 @@
 
   var S = Object.assign(clone(BASE), load() || {});
 
+  /* ---- UI Lab's OWN settings (separate from host-app look) ----------------
+   * Persisted under their own key, so Reset / Disable on the host app don't
+   * wipe your preferred panel opacity, contrast, hotkey, etc. */
+  var LSKEY_SETTINGS = (CFG.settingsKey || 'uilab:settings');
+  var LAB_DEFAULTS = {
+    panelOpacity: 1, panelContrast: 1, panelScale: 1,
+    helpOn: true, helpOpacity: 1, side: 'right',
+    hotkey: 'Ctrl+Shift+L'
+  };
+  function loadLab() { try { return Object.assign({}, LAB_DEFAULTS, JSON.parse(localStorage.getItem(LSKEY_SETTINGS)) || {}); } catch (e) { return clone(LAB_DEFAULTS); } }
+  function saveLab() { try { localStorage.setItem(LSKEY_SETTINGS, JSON.stringify(L)); } catch (e) {} }
+  var L = loadLab();
+  function applyLab() {
+    if (!panel) return;
+    panel.style.opacity = L.panelOpacity;
+    panel.style.filter = L.panelContrast !== 1 ? 'contrast(' + L.panelContrast + ')' : '';
+    // panel scale via CSS zoom (doesn't conflict with the slide-in transform)
+    panel.style.zoom = (L.panelScale !== 1 ? L.panelScale : '');
+    // dock side: flip the close-state transform direction to match
+    if (L.side === 'left') {
+      panel.classList.add('ul-left');
+      panel.style.left = '0'; panel.style.right = 'auto';
+      panel.style.borderRight = '1px solid #2a2c34'; panel.style.borderLeft = 'none';
+      panel.style.boxShadow = '8px 0 30px rgba(0,0,0,0.5)';
+    } else {
+      panel.classList.remove('ul-left');
+      panel.style.left = 'auto'; panel.style.right = '0';
+      panel.style.borderLeft = '1px solid #2a2c34'; panel.style.borderRight = 'none';
+      panel.style.boxShadow = '-8px 0 30px rgba(0,0,0,0.5)';
+    }
+    var help = document.getElementById('uilab-help'); if (help) help.style.opacity = L.helpOpacity;
+    saveLab();
+  }
+
   /* ---- helpers ----------------------------------------------------------- */
   function px(v) { return Math.round(v) + 'px'; }
   function hsl(h, s, l) { return 'hsl(' + Math.round(h) + ',' + Math.round(s) + '%,' + Math.round(l * 10) / 10 + '%)'; }
@@ -571,7 +605,9 @@
     'background:#15161c;border-left:1px solid #2a2c34;color:#cfd2dd;' +
     'font:12px/1.4 "Inter",system-ui,sans-serif;display:flex;flex-direction:column;' +
     'box-shadow:-8px 0 30px rgba(0,0,0,0.5);transform:translateX(100%);transition:transform .22s ease}' +
+    '#uilab-panel.ul-left{transform:translateX(-100%)}' +
     '#uilab-panel.open{transform:none}' +
+    '#uilab-panel.ul-left.open{transform:none}' +
     '#uilab-panel *{box-sizing:border-box}' +
     '.ul-head{display:flex;align-items:center;gap:8px;padding:11px 13px;border-bottom:1px solid #25272f;flex-shrink:0}' +
     '.ul-head b{font-size:12.5px;font-weight:600;color:#eceef5;letter-spacing:.02em;flex:1}' +
@@ -694,6 +730,14 @@
     '.ul-menu.show{display:block}' +
     '.ul-menu button{display:flex;align-items:center;gap:7px;width:100%;background:none;border:none;color:#c5c9d4;font:inherit;font-size:11px;padding:6px 10px;border-radius:5px;cursor:pointer;white-space:nowrap}' +
     '.ul-menu button:hover{background:#262934;color:#fff}' +
+    /* "Lab Settings" — UI Lab's own settings, visually distinct from theming
+     * sections (amber accent vs the usual blue) so they can't be confused. */
+    '.ul-sec.ul-labsec{background:linear-gradient(180deg,rgba(255,180,84,0.05),transparent 60%);border-top:1px solid #4a3a1f;margin-top:6px;border-radius:6px;padding-left:9px;padding-right:9px}' +
+    '.ul-sec.ul-labsec h4{color:#ffb454}' +
+    '.ul-sec.ul-labsec .ul-sub{color:#a3825d}' +
+    '.ul-sec.ul-labsec input[type=range]{accent-color:#ffb454}' +
+    '.ul-sec.ul-labsec .ul-num:focus{border-color:#ffb454}' +
+    '.ul-sec.ul-labsec .ul-sw.on{background:#b4751f}' +
     '.uilab-inserted{box-sizing:border-box}';
 
   /* ---- control builders -------------------------------------------------- */
@@ -710,6 +754,16 @@
   function toggleRow(key, label) {
     return '<div class="ul-row"><label>' + label + '</label>' +
       '<div class="ul-sw" data-t="' + key + '"></div></div>';
+  }
+  /* Lab-settings slider — bound to L, not S, so it survives Reset/Disable */
+  function lslider(key, label, min, max, step, unit) {
+    return '<div class="ul-row"><label>' + label + '</label>' +
+      '<input type="range" data-lk="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '">' +
+      '<span class="ul-numwrap"><input type="number" class="ul-num" data-lknum="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '">' +
+      (unit ? '<span class="ul-unit">' + unit + '</span>' : '') + '</span></div>';
+  }
+  function ltoggle(key, label) {
+    return '<div class="ul-row"><label>' + label + '</label><div class="ul-sw" data-lt="' + key + '"></div></div>';
   }
   function sec(title, sub, help, rows, collapsed) {
     return '<div class="ul-sec' + (collapsed ? ' col' : '') + '" data-help="' + (help || '').replace(/"/g, '&quot;') + '">' +
@@ -890,6 +944,22 @@
         slider('sweepAmt', 'Light sweep', 0, 3, 0.05) +
         slider('pulseAmt', 'Pulse glow', 0, 4, 0.05), true) +
 
+      // LAB SETTINGS — UI Lab's own knobs (distinct amber styling)
+      '<div class="ul-sec ul-labsec col" data-help="These settings are for UI Lab itself, not your app. Change how the panel looks and feels — its opacity, contrast, scale, which side it docks on, and whether hover help popups are shown. Persisted separately so Reset/Disable on the app does not wipe them.">' +
+      '<h4 data-sec>' + icon('tune', 14) + ' UI Lab Settings<span class="chev" style="margin-left:auto;opacity:.6">' + icon('expand_more', 16) + '</span></h4>' +
+      '<div class="ul-sub">UI Lab\'s own knobs — not the app\'s look.</div>' +
+      '<div class="ul-rows">' +
+      lslider('panelOpacity', 'Panel transparency', 0.3, 1, 0.02) +
+      lslider('panelContrast', 'Panel contrast', 0.7, 1.6, 0.02, '×') +
+      lslider('panelScale', 'Panel scale', 0.8, 1.3, 0.02, '×') +
+      '<div class="ul-row"><label>Dock side</label><select data-lsel="side">' +
+      '<option value="right">Right</option><option value="left">Left</option></select></div>' +
+      ltoggle('helpOn', 'Hover help popups') +
+      lslider('helpOpacity', 'Help transparency', 0.3, 1, 0.02) +
+      '<div class="ul-note">Hotkey: <b>' + L.hotkey + '</b> toggles UI Lab. Settings here persist across Reset / Disable.</div>' +
+      '<button class="ul-act wide" data-act="resetlab" style="margin-top:4px">' + icon('restart_alt', 14) + 'Reset UI Lab settings</button>' +
+      '</div></div>' +
+
       // INDIVIDUAL
       '<div class="ul-ind disabled" id="ul-ind" data-help="Pick any element in the app, then restyle just that one element with the full control set — geometry, colors, gradient fill, depth, transform and filters. Edits are inline and reversible (Reset element / Disable).">' +
       '<h4 data-sec>Individual edit<span class="chev" style="margin-left:auto;opacity:.6">' + icon('expand_more', 16) + '</span></h4>' +
@@ -917,6 +987,7 @@
     wireExt();
     renderUserPresets();
     syncControls();
+    applyLab();
     mounted = true;
   }
 
@@ -956,6 +1027,16 @@
       // blend slider + its number box
       if (t.hasAttribute('data-blend')) { blendInto(parseFloat(t.value)); return; }
       if (t.hasAttribute('data-blendnum')) { var bv = parseFloat(t.value); if (isFinite(bv)) blendInto(clampNum(bv / 100, 0, 1)); return; }
+      // Lab Settings (bound to L, not S)
+      if (t.matches && (t.matches('input[type=range][data-lk]') || t.matches('input.ul-num[data-lknum]'))) {
+        var lk = t.getAttribute('data-lk') || t.getAttribute('data-lknum');
+        var lv = parseFloat(t.value); if (!isFinite(lv)) return;
+        L[lk] = lv;
+        var lr = panel.querySelector('input[type=range][data-lk="' + lk + '"]'), ln = panel.querySelector('input.ul-num[data-lknum="' + lk + '"]');
+        if (lr && lr !== t) lr.value = lv; if (ln && ln !== t) ln.value = lv;
+        applyLab(); return;
+      }
+      if (t.matches && t.matches('select[data-lsel]')) { L[t.getAttribute('data-lsel')] = t.value; applyLab(); return; }
       // animate-accent color slots
       if (t.hasAttribute('data-anim')) { var ai = +t.getAttribute('data-anim'); S.animateAccentColors = (S.animateAccentColors || []).slice(); S.animateAccentColors[ai] = t.value; apply(); return; }
       // colors / selects / urls
@@ -986,7 +1067,10 @@
     panel.addEventListener('click', function (e) {
       var t = e.target;
       var sw = t.closest('.ul-sw');
-      if (sw) { var k = sw.getAttribute('data-t'); S[k] = !S[k]; apply(); return; }
+      if (sw) {
+        if (sw.hasAttribute('data-lt')) { var ltk = sw.getAttribute('data-lt'); L[ltk] = !L[ltk]; sw.classList.toggle('on', L[ltk]); applyLab(); return; }
+        var k = sw.getAttribute('data-t'); S[k] = !S[k]; apply(); return;
+      }
       var h4 = t.closest('h4[data-sec]');
       if (h4) { h4.parentNode.classList.toggle('col'); return; }
       var link = t.closest('[data-open]');
@@ -1006,6 +1090,7 @@
         else if (act === 'copy') copyCSS();
         else if (act === 'getsnippet') copySnippet();
         else if (act === 'getfile') downloadSelf();
+        else if (act === 'resetlab') { L = clone(LAB_DEFAULTS); applyLab(); syncLabControls(); toast('UI Lab settings reset'); }
         return;
       }
     });
@@ -1038,14 +1123,18 @@
 
   /* ---- help popover ------------------------------------------------------ */
   function showHelp(secEl) {
+    if (!L.helpOn) return;
     var el = document.getElementById('uilab-help');
     if (!el) { el = document.createElement('div'); el.id = 'uilab-help'; document.body.appendChild(el); }
     var h4 = secEl.querySelector('h4'); var title = h4 ? (h4.firstChild ? h4.firstChild.textContent : h4.textContent).trim() : '';
     el.innerHTML = '<b>' + title + '</b>' + secEl.getAttribute('data-help');
-    el.classList.add('show');
+    el.classList.add('show'); el.style.opacity = L.helpOpacity;
     var r = (h4 || secEl).getBoundingClientRect();
+    var pr = panel.getBoundingClientRect();
     el.style.top = Math.max(8, Math.min(r.top, window.innerHeight - el.offsetHeight - 8)) + 'px';
-    el.style.right = (window.innerWidth - panel.getBoundingClientRect().left + 8) + 'px';
+    // dock-side aware: popup appears on the OPPOSITE side of the panel
+    if (L.side === 'left') { el.style.left = (pr.right + 8) + 'px'; el.style.right = ''; }
+    else { el.style.right = (window.innerWidth - pr.left + 8) + 'px'; el.style.left = ''; }
   }
   function hideHelp() { var el = document.getElementById('uilab-help'); if (el) el.classList.remove('show'); }
 
@@ -1180,6 +1269,14 @@
     panel.querySelectorAll('[data-lock]').forEach(function (b) { b.classList.toggle('on', !!locks[b.getAttribute('data-lock')]); });
     var ra = panel.querySelector('#ul-randasset'); if (ra) ra.style.display = S.bgImage ? 'block' : 'none';
     syncFillBtn();
+    syncLabControls();
+  }
+  function syncLabControls() {
+    if (!panel) return;
+    panel.querySelectorAll('input[type=range][data-lk]').forEach(function (el) { var k = el.getAttribute('data-lk'); if (L[k] != null) el.value = L[k]; });
+    panel.querySelectorAll('input.ul-num[data-lknum]').forEach(function (el) { var k = el.getAttribute('data-lknum'); if (L[k] != null && document.activeElement !== el) el.value = L[k]; });
+    panel.querySelectorAll('select[data-lsel]').forEach(function (el) { el.value = L[el.getAttribute('data-lsel')] || ''; });
+    panel.querySelectorAll('[data-lt]').forEach(function (el) { el.classList.toggle('on', !!L[el.getAttribute('data-lt')]); });
   }
 
   function applyPreset(name) {
