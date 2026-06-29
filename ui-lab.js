@@ -856,17 +856,15 @@
         '<div class="ul-filegrid">' +
         '<button class="ul-act" data-act="load">' + icon('folder_open') + 'Load</button>' +
         '<button class="ul-act" data-act="save">' + icon('save') + 'Save</button>' +
+        '<button class="ul-act" data-act="getsnippet">' + icon('integration_instructions') + 'Add to project</button>' +
+        '<button class="ul-act" data-act="getfile">' + icon('download') + 'ui-lab.js</button>' +
         '<button class="ul-act" data-act="undo">' + icon('undo') + 'Undo</button>' +
         '<button class="ul-act" data-act="redo">' + icon('redo') + 'Redo</button>' +
         '<button class="ul-act" data-act="reset">' + icon('restart_alt') + 'Reset</button>' +
         '<button class="ul-act danger" data-act="disable">' + icon('power_settings_new') + 'Disable</button>' +
-        '<button class="ul-act wide pri-act" data-act="copy">' + icon('content_copy') + 'Copy CSS</button>' +
+        '<button class="ul-act wide pri-act" data-act="copy">' + icon('content_copy') + 'Save / Bake CSS…</button>' +
         '</div>' +
-        '<div class="ul-note">Copy CSS → clipboard (the :root vars + override rules). Paste into your app\'s stylesheet to bake in the look.</div>' +
-        '<div class="ul-row" style="margin-top:6px"><label>Add to a project</label>' +
-        '<button class="ul-mini" data-act="getsnippet">' + icon('integration_instructions', 14) + 'Add to project…</button>' +
-        '<button class="ul-mini" data-act="getfile">' + icon('download', 14) + 'ui-lab.js</button></div>' +
-        '<div class="ul-note">Opens an editable install snippet — choose Basic / With UILAB_CONFIG / CDN / With a menu button, edit, then Copy or Save. See INSTALL.md for the full walkthrough.</div>') +
+        '<div class="ul-note">Save / Bake CSS… opens a menu: <b>Copy</b> (clipboard), <b>Save</b> (.css file), or <b>Bake into a file</b> (writes the look into a CSS file you choose, wrapped in /* UI Lab */ markers so re-baking replaces the previous block). <b>Add to project</b> opens an editable install snippet.</div>') +
 
       // PRESETS
       sec('Presets',
@@ -1002,7 +1000,15 @@
         slider('sweepAmt', 'Light sweep', 0, 3, 0.05) +
         slider('pulseAmt', 'Pulse glow', 0, 4, 0.05), true) +
 
-      // LAB SETTINGS — UI Lab's own knobs (distinct amber styling)
+      // INDIVIDUAL
+      '<div class="ul-sec ul-ind disabled" id="ul-ind" data-help="Pick any element in the app, then restyle just that one element with the full control set — geometry, colors, gradient fill, depth, transform and filters. Edits are inline and reversible (Reset element / Disable).">' +
+      '<h4 data-sec>Individual edit<span class="chev" style="margin-left:auto;opacity:.6">' + icon('expand_more', 16) + '</span></h4>' +
+      '<div class="ul-sub">Click an element, then style just that one.</div>' +
+      '<div class="ul-rows" id="ul-ind-body">' +
+      '<div class="pick-hint">Switch to <b>Individual</b> mode, then click any element in the app. The green box latches onto what your pointer finds.</div>' +
+      '</div></div>' +
+
+      // LAB SETTINGS — UI Lab's own knobs (distinct green styling, always last)
       '<div class="ul-sec ul-labsec col" data-help="These settings are for UI Lab itself, not your app. Change how the panel looks and feels — its opacity, contrast, scale, which side it docks on, and whether hover help popups are shown. Persisted separately so Reset/Disable on the app does not wipe them.">' +
       '<h4 data-sec>' + icon('tune', 14) + ' UI Lab Settings<span class="chev" style="margin-left:auto;opacity:.6">' + icon('expand_more', 16) + '</span></h4>' +
       '<div class="ul-sub">UI Lab\'s own knobs — not the app\'s look.</div>' +
@@ -1027,18 +1033,11 @@
       '<div class="ul-row"><label>· Rotation snap</label>' +
       '<input type="range" data-lk="snapAngle" min="0" max="90" step="5">' +
       '<span class="ul-numwrap"><input type="number" class="ul-num" data-lknum="snapAngle" min="0" max="90" step="5"><span class="ul-unit">°</span></span></div>' +
-      '<div class="ul-note">Snap applies to <b>drag-to-move</b>, <b>resize handles</b>, and <b>arrow-key nudges</b> in Individual edit. Snap-only — no visible grid. Rotation snap 0 = off.</div>' +
-      '<div class="ul-note">Hotkey: <b>' + L.hotkey + '</b> toggles UI Lab. Settings here persist across Reset / Disable.</div>' +
       '<button class="ul-act wide" data-act="resetlab" style="margin-top:4px">' + icon('restart_alt', 14) + 'Reset UI Lab settings</button>' +
+      '<div class="ul-note" style="margin-top:8px">Snap applies to <b>drag-to-move</b>, <b>resize handles</b>, and <b>arrow-key nudges</b> in Individual edit. Snap-only — no visible grid. Rotation snap 0 = off.</div>' +
+      '<div class="ul-note">Hotkey: <b>' + L.hotkey + '</b> toggles UI Lab. Settings here persist across Reset / Disable.</div>' +
       '</div></div>' +
 
-      // INDIVIDUAL
-      '<div class="ul-ind disabled" id="ul-ind" data-help="Pick any element in the app, then restyle just that one element with the full control set — geometry, colors, gradient fill, depth, transform and filters. Edits are inline and reversible (Reset element / Disable).">' +
-      '<h4 data-sec>Individual edit<span class="chev" style="margin-left:auto;opacity:.6">' + icon('expand_more', 16) + '</span></h4>' +
-      '<div class="ul-sub">Click an element, then style just that one.</div>' +
-      '<div class="ul-rows" id="ul-ind-body">' +
-      '<div class="pick-hint">Switch to <b>Individual</b> mode, then click any element in the app. The green box latches onto what your pointer finds.</div>' +
-      '</div></div>' +
       '</div>';
 
     document.body.appendChild(panel);
@@ -1159,7 +1158,13 @@
         else if (act === 'redo') redo();
         else if (act === 'reset') { pushHistory(); S = clone(BASE); blend = 1; selectedPreset = null; teardown(); apply(); toast('Reset to baseline'); }
         else if (act === 'disable') { teardown(); close(); toast('Lab disabled — app pristine'); }
-        else if (act === 'copy') copyCSS();
+        else if (act === 'copy') {
+          showMenu(actEl, [
+            [icon('content_copy', 15) + 'Copy to clipboard', copyCSS],
+            [icon('download', 15) + 'Save as .css file', saveCSSFile],
+            [icon('integration_instructions', 15) + 'Bake into a CSS file…', bakeCSS]
+          ]);
+        }
         else if (act === 'getsnippet') openInstallDialog();
         else if (act === 'getfile') downloadSelf();
         else if (act === 'resetlab') { L = clone(LAB_DEFAULTS); applyLab(); syncLabControls(); toast('UI Lab settings reset'); }
@@ -1361,17 +1366,52 @@
   }
 
   /* ---- export ------------------------------------------------------------ */
-  function copyCSS() {
+  // markers let "Bake into file" replace the previous UI-Lab block in place
+  var UILAB_OPEN = '/* UI Lab — generated; safe to delete (auto-replaced when re-baked) */';
+  var UILAB_CLOSE = '/* /UI Lab */';
+  function buildExportCSS() {
     var lines = [], r = document.documentElement.style;
     ['--accent', '--accent2', '--accent-bg', '--accent-border', '--sidebar-w'].concat(PAL_VARS).forEach(function (v) {
       var val = r.getPropertyValue(v); if (val) lines.push('  ' + v + ': ' + val.trim() + ';');
     });
-    var out = '/* UI Lab export — paste into :root and the overrides below */\n' +
-      ':root{\n' + lines.join('\n') + '\n}\n\n' + buildCSS().replace(/}/g, '}\n');
+    return UILAB_OPEN + '\n' +
+      ':root{\n' + lines.join('\n') + '\n}\n\n' +
+      buildCSS().replace(/}/g, '}\n') + UILAB_CLOSE;
+  }
+  function copyCSS() {
+    var out = buildExportCSS();
     var done = function () { toast('CSS copied to clipboard'); };
     if (navigator.clipboard && navigator.clipboard.writeText)
       navigator.clipboard.writeText(out).then(done, function () { fallbackCopy(out); done(); });
     else { fallbackCopy(out); done(); }
+  }
+  function saveCSSFile() { saveText(buildExportCSS(), 'ui-lab-look.css'); }
+  function bakeCSS() {
+    if (!window.showOpenFilePicker) {
+      toast('Bake-in needs Chrome/Edge — downloading the .css instead');
+      saveCSSFile(); return;
+    }
+    var fileName = '';
+    window.showOpenFilePicker({
+      types: [{ description: 'Stylesheet', accept: { 'text/css': ['.css'] } }],
+      excludeAcceptAllOption: false
+    }).then(function (handles) {
+      var handle = handles[0];
+      return handle.getFile().then(function (file) {
+        fileName = file.name; return file.text();
+      }).then(function (current) {
+        // strip any existing UI Lab block then append the fresh one at the bottom
+        var re = new RegExp('\\n*' + UILAB_OPEN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s\\S]*?' + UILAB_CLOSE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\n*', 'g');
+        var stripped = current.replace(re, '\n\n').replace(/\s+$/, '');
+        var fresh = stripped + '\n\n' + buildExportCSS() + '\n';
+        return handle.createWritable().then(function (w) {
+          return w.write(fresh).then(function () { return w.close(); });
+        });
+      });
+    }).then(function () { toast('Baked into ' + fileName); }, function (e) {
+      if (e && e.name === 'AbortError') return; // user canceled the picker
+      toast('Bake failed: ' + (e && e.message || 'permission denied'));
+    });
   }
   function fallbackCopy(t) {
     var ta = document.createElement('textarea'); ta.value = t;
@@ -1826,6 +1866,7 @@
   function restoreIndividual() {
     exitIndividual();
     exitFillMode();
+    teardownAllTaps();
     origStyles.forEach(function (o) { if (o.style) o.el.setAttribute('style', o.style); else o.el.removeAttribute('style'); });
     origStyles = [];
     Array.prototype.slice.call(document.querySelectorAll('.uilab-inserted')).forEach(function (n) { n.remove(); });
@@ -1962,6 +2003,8 @@
       '<button class="ul-mini" data-ind="heart" title="Heartbeat">' + icon('favorite', 15) + '</button>' +
       '<button class="ul-mini" data-ind="jelly" title="Jelly">' + icon('water_drop', 15) + '</button>' +
       '<button class="ul-mini" data-ind="rainbow" title="Rainbow hue cycle">' + icon('palette', 15) + '</button></div>' +
+      '<div class="ul-row"><label>Tap to animate</label>' +
+      '<button class="ul-mini" data-ind="tap" title="Animations only fire when the element is clicked in Global mode; auto-stop after 30 s">' + icon('touch_app', 15) + 'On click · 30s</button></div>' +
 
       '<div class="ul-igroup">Filters</div>' +
       isl('bright', 'Brightness', 0.4, 2, 0.05) +
@@ -1994,7 +2037,7 @@
     setIVal('rotate', cur('rotate', 0));
     setIVal('skewX', cur('skewX', 0)); setIVal('skewY', cur('skewY', 0));
     setIVal('scaleX', cur('scaleX', 1)); setIVal('scaleY', cur('scaleY', 1));
-    ['fliph', 'flipv', 'reverse', 'invert', 'wobble', 'spin', 'pop', 'float', 'shake', 'heart', 'jelly', 'rainbow'].forEach(function (k) {
+    ['fliph', 'flipv', 'reverse', 'invert', 'wobble', 'spin', 'pop', 'float', 'shake', 'heart', 'jelly', 'rainbow', 'tap'].forEach(function (k) {
       var b = body.querySelector('[data-ind="' + k + '"]'); if (b) b.classList.toggle('on', !!d[k]);
     });
     var gn = body.querySelector('#ind-gang-num'); if (gn) gn.value = (d.gradAngle == null ? 135 : d.gradAngle);
@@ -2074,7 +2117,13 @@
     if (d.invert) f.push('invert(1)');
     if (d.effect) f.push(d.effect);
     s.filter = f.join(' ');
-    // creative animations (transform-based ones override transform while running)
+    // creative animations: continuous by default; with d.tap, they only fire when
+    // the user clicks the element (in Global mode) and auto-stop after 30s
+    var anStr = composeAnims(d);
+    if (d.tap) { s.animation = ''; setupTap(el); }
+    else { teardownTap(el); s.animation = anStr; }
+  }
+  function composeAnims(d) {
     var an = [];
     if (d.spin) an.push('uilab-ind-spin 3s linear infinite');
     if (d.wobble) an.push('uilab-ind-wobble .6s ease-in-out infinite');
@@ -2084,8 +2133,35 @@
     if (d.heart) an.push('uilab-ind-heart 1.2s ease-in-out infinite');
     if (d.jelly) an.push('uilab-ind-jelly 1.6s ease-in-out infinite');
     if (d.rainbow) an.push('uilab-ind-rainbow 4s linear infinite');
-    s.animation = an.join(',');
+    return an.join(',');
   }
+  var tapEls = (typeof Set !== 'undefined') ? new Set() : { add: function () {}, delete: function () {}, forEach: function () {} };
+  function setupTap(el) {
+    var d = getInd(el);
+    if (d._tapHandler) return;          // already attached
+    d._tapHandler = function () {
+      var anStr = composeAnims(d);
+      if (!anStr) return;
+      // reset → reflow → set, so a second tap restarts the animation
+      el.style.animation = 'none'; void el.offsetWidth; el.style.animation = anStr;
+      if (d._tapTimer) clearTimeout(d._tapTimer);
+      d._tapTimer = setTimeout(function () {
+        // gentle fade-out of the running animation, then clear
+        el.style.transition = 'filter .5s,opacity .5s'; el.style.animation = '';
+        setTimeout(function () { el.style.transition = ''; }, 600);
+        d._tapTimer = null;
+      }, 30000);
+    };
+    el.addEventListener('click', d._tapHandler);
+    tapEls.add(el);
+  }
+  function teardownTap(el) {
+    var d = getInd(el);
+    if (d._tapHandler) { el.removeEventListener('click', d._tapHandler); d._tapHandler = null; }
+    if (d._tapTimer) { clearTimeout(d._tapTimer); d._tapTimer = null; }
+    tapEls.delete(el);
+  }
+  function teardownAllTaps() { tapEls.forEach(function (el) { teardownTap(el); el.style.animation = ''; }); }
   /* gradient direction pad */
   function drawPad(angle) {
     var pad = panel.querySelector('#ind-pad'); if (!pad) return;
@@ -2191,7 +2267,7 @@
         [icon('image', 15) + 'From image file…', pickReplaceImage],
         [icon('emoji_symbols', 15) + 'Pick a Google icon…', function () { openIconPop(rb, replaceWithIcon); }]
       ]);
-    } else if (['fliph', 'flipv', 'reverse', 'invert', 'wobble', 'spin', 'pop', 'float', 'shake', 'heart', 'jelly', 'rainbow'].indexOf(name) >= 0) {
+    } else if (['fliph', 'flipv', 'reverse', 'invert', 'wobble', 'spin', 'pop', 'float', 'shake', 'heart', 'jelly', 'rainbow', 'tap'].indexOf(name) >= 0) {
       ensureOrig(selectedEl); d[name] = !d[name];
       var btn = panel.querySelector('[data-ind="' + name + '"]'); if (btn) btn.classList.toggle('on', !!d[name]);
       applyIndividual(selectedEl);
@@ -2249,16 +2325,28 @@
     replaceOverlay('<span class="ms" style="font-size:min(80%,40px);line-height:1;color:var(--accent,#5b6bf8)">' + name + '</span>');
     toast('Replaced with ' + name);
   }
-  /* small floating menu */
-  var menuEl = null;
+  /* small floating menu (re-usable; remembers the anchor that opened it) */
+  var menuEl = null, menuAnchor = null;
   function showMenu(anchor, items) {
-    if (!menuEl) { menuEl = document.createElement('div'); menuEl.className = 'ul-menu'; document.body.appendChild(menuEl); document.addEventListener('mousedown', function (e) { if (menuEl.classList.contains('show') && !e.target.closest('.ul-menu') && !e.target.closest('[data-ind="replace"]')) menuEl.classList.remove('show'); }, true); }
+    if (!menuEl) {
+      menuEl = document.createElement('div'); menuEl.className = 'ul-menu'; document.body.appendChild(menuEl);
+      document.addEventListener('mousedown', function (e) {
+        if (!menuEl.classList.contains('show')) return;
+        if (e.target.closest('.ul-menu')) return;
+        if (menuAnchor && (e.target === menuAnchor || menuAnchor.contains(e.target))) return;
+        menuEl.classList.remove('show');
+      }, true);
+    }
+    menuAnchor = anchor;
     menuEl.innerHTML = '';
     items.forEach(function (it) { var b = document.createElement('button'); b.innerHTML = it[0]; b.onclick = function () { menuEl.classList.remove('show'); it[1](); }; menuEl.appendChild(b); });
     menuEl.classList.add('show');
     var r = anchor.getBoundingClientRect();
-    menuEl.style.left = Math.max(8, r.left - 120) + 'px';
-    menuEl.style.top = (r.bottom + 4) + 'px';
+    var mh = menuEl.offsetHeight, mw = menuEl.offsetWidth;
+    var top = r.bottom + 4;
+    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+    menuEl.style.top = top + 'px';
+    menuEl.style.left = Math.max(8, Math.min(r.left, window.innerWidth - mw - 8)) + 'px';
   }
 
   /* ---- wiring for the extension controls --------------------------------- */
