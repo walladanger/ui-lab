@@ -213,7 +213,9 @@
   var LAB_DEFAULTS = {
     panelOpacity: 1, panelContrast: 1, panelScale: 1,
     helpOn: true, helpOpacity: 1, side: 'right',
-    hotkey: 'Ctrl+Shift+L'
+    hotkey: 'Ctrl+Shift+L',
+    // snap-to-grid for Individual direct manipulation
+    snapEnabled: false, snapSize: 8, snapAngle: 15
   };
   function loadLab() { try { return Object.assign({}, LAB_DEFAULTS, JSON.parse(localStorage.getItem(LSKEY_SETTINGS)) || {}); } catch (e) { return clone(LAB_DEFAULTS); } }
   function saveLab() { try { localStorage.setItem(LSKEY_SETTINGS, JSON.stringify(L)); } catch (e) {} }
@@ -753,6 +755,9 @@
     '.ul-sec.ul-labsec input[type=range]{accent-color:#2bff88}' +
     '.ul-sec.ul-labsec .ul-num:focus{border-color:#2bff88}' +
     '.ul-sec.ul-labsec .ul-sw.on{background:#13a85a}' +
+    /* snap-to-grid overlay (visible only while a drag is in progress) */
+    '#uilab-grid{position:fixed;inset:0;pointer-events:none;z-index:99989;display:none;background-image:linear-gradient(rgba(43,255,136,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(43,255,136,.15) 1px,transparent 1px);background-size:var(--ul-grid,8px) var(--ul-grid,8px)}' +
+    '#uilab-grid.show{display:block}' +
     '.uilab-inserted{box-sizing:border-box}';
 
   /* ---- control builders -------------------------------------------------- */
@@ -971,6 +976,20 @@
       '<option value="right">Right</option><option value="left">Left</option></select></div>' +
       ltoggle('helpOn', 'Hover help popups') +
       lslider('helpOpacity', 'Help transparency', 0.3, 1, 0.02) +
+      ltoggle('snapEnabled', 'Snap to grid') +
+      '<div class="ul-row"><label>· Grid size</label>' +
+      '<input type="range" data-lk="snapSize" min="1" max="50" step="1">' +
+      '<span class="ul-numwrap"><input type="number" class="ul-num" data-lknum="snapSize" min="1" max="50" step="1"><span class="ul-unit">px</span></span></div>' +
+      '<div class="ul-row"><label>· Quick sizes</label>' +
+      '<button class="ul-mini" data-act="snap" data-snap="4">4</button>' +
+      '<button class="ul-mini" data-act="snap" data-snap="8">8</button>' +
+      '<button class="ul-mini" data-act="snap" data-snap="10">10</button>' +
+      '<button class="ul-mini" data-act="snap" data-snap="16">16</button>' +
+      '<button class="ul-mini" data-act="snap" data-snap="24">24</button></div>' +
+      '<div class="ul-row"><label>· Rotation snap</label>' +
+      '<input type="range" data-lk="snapAngle" min="0" max="90" step="5">' +
+      '<span class="ul-numwrap"><input type="number" class="ul-num" data-lknum="snapAngle" min="0" max="90" step="5"><span class="ul-unit">°</span></span></div>' +
+      '<div class="ul-note">Snap applies to <b>drag-to-move</b>, <b>resize handles</b>, and <b>arrow-key nudges</b> in Individual edit. A green grid shows while you drag. Rotation snap 0 = off.</div>' +
       '<div class="ul-note">Hotkey: <b>' + L.hotkey + '</b> toggles UI Lab. Settings here persist across Reset / Disable.</div>' +
       '<button class="ul-act wide" data-act="resetlab" style="margin-top:4px">' + icon('restart_alt', 14) + 'Reset UI Lab settings</button>' +
       '</div></div>' +
@@ -1106,6 +1125,7 @@
         else if (act === 'getsnippet') copySnippet();
         else if (act === 'getfile') downloadSelf();
         else if (act === 'resetlab') { L = clone(LAB_DEFAULTS); applyLab(); syncLabControls(); toast('UI Lab settings reset'); }
+        else if (act === 'snap') { L.snapSize = parseInt(actEl.getAttribute('data-snap'), 10) || 8; L.snapEnabled = true; applyLab(); syncLabControls(); toast('Snap ' + L.snapSize + 'px'); }
         return;
       }
     });
@@ -1573,7 +1593,10 @@
   }
   function onPickKey(e) {
     if (!selectedEl) return;
-    var nudge = e.shiftKey ? 10 : 1, d = getInd(selectedEl), changed = false;
+    // when snap is on, nudges step by snapSize (Shift = 4× for big moves)
+    var step = L.snapEnabled && L.snapSize > 0 ? L.snapSize : 1;
+    var nudge = e.shiftKey ? step * 10 : step;
+    var d = getInd(selectedEl), changed = false;
     if (e.key === 'ArrowLeft') { ensureOrig(selectedEl); d.tx = (d.tx || 0) - nudge; changed = true; }
     else if (e.key === 'ArrowRight') { ensureOrig(selectedEl); d.tx = (d.tx || 0) + nudge; changed = true; }
     else if (e.key === 'ArrowUp') { ensureOrig(selectedEl); d.ty = (d.ty || 0) - nudge; changed = true; }
@@ -1582,6 +1605,18 @@
     else if (e.key === 'Escape') { e.preventDefault(); deselectElement(); return; }
     if (changed) { e.preventDefault(); applyIndividual(selectedEl); repositionPick(); setIVal('tx', Math.round(d.tx)); setIVal('ty', Math.round(d.ty)); }
   }
+  // snap helpers: round a value to the nearest multiple of step (no-op if disabled)
+  function snapV(v) { return (L.snapEnabled && L.snapSize > 0) ? Math.round(v / L.snapSize) * L.snapSize : v; }
+  function snapA(v) { return (L.snapEnabled && L.snapAngle > 0) ? Math.round(v / L.snapAngle) * L.snapAngle : v; }
+  function showGrid() {
+    if (!L.snapEnabled) return;
+    var g = document.getElementById('uilab-grid');
+    if (!g) { g = document.createElement('div'); g.id = 'uilab-grid'; document.body.appendChild(g); }
+    g.style.setProperty('--ul-grid', (L.snapSize || 8) + 'px');
+    g.classList.add('show');
+  }
+  function hideGrid() { var g = document.getElementById('uilab-grid'); if (g) g.classList.remove('show'); }
+
   // direct manipulation: drag the green box to move, corner handles to resize, top handle to rotate
   function wirePickBox() {
     if (!pickBox || pickBox._wired) return; pickBox._wired = true;
@@ -1595,6 +1630,7 @@
       start = { x: e.clientX, y: e.clientY };
       base = { tx: d.tx || 0, ty: d.ty || 0, w: d.width != null ? d.width : selectedEl.getBoundingClientRect().width, h: d.height != null ? d.height : selectedEl.getBoundingClientRect().height, rot: d.rotate || 0 };
       baseRect = selectedEl.getBoundingClientRect();
+      showGrid();
       e.preventDefault(); e.stopPropagation();
       document.addEventListener('mousemove', mv, true); document.addEventListener('mouseup', up, true);
     });
@@ -1602,21 +1638,21 @@
       if (!act || !selectedEl) return;
       var d = getInd(selectedEl), dx = e.clientX - start.x, dy = e.clientY - start.y;
       if (act === 'move') {
-        d.tx = base.tx + dx; d.ty = base.ty + dy;
+        d.tx = snapV(base.tx + dx); d.ty = snapV(base.ty + dy);
         setIVal('tx', Math.round(d.tx)); setIVal('ty', Math.round(d.ty));
       } else if (act === 'rot') {
         var cx = baseRect.left + baseRect.width / 2, cy = baseRect.top + baseRect.height / 2;
         var ang = Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI + 90;
-        d.rotate = Math.round(ang); setIVal('rotate', d.rotate);
+        d.rotate = snapA(Math.round(ang)); setIVal('rotate', d.rotate);
       } else {  // resize
         var sx = act.indexOf('e') >= 0 ? 1 : -1, sy = act.indexOf('s') >= 0 ? 1 : -1;
-        d.width = Math.max(10, base.w + sx * dx); d.height = Math.max(10, base.h + sy * dy);
+        d.width = Math.max(10, snapV(base.w + sx * dx)); d.height = Math.max(10, snapV(base.h + sy * dy));
         setIVal('width', Math.round(d.width)); setIVal('height', Math.round(d.height));
       }
       applyIndividual(selectedEl); repositionPick();
     }
     function up() {
-      act = null;
+      act = null; hideGrid();
       document.removeEventListener('mousemove', mv, true); document.removeEventListener('mouseup', up, true);
     }
   }
@@ -2150,7 +2186,7 @@
 
   /* ---- open / close ------------------------------------------------------ */
   function open() { if (!mounted) buildPanel(); requestAnimationFrame(function () { panel.classList.add('open'); }); }
-  function close() { if (panel) panel.classList.remove('open'); hideHelp(); closeCpop(); closeIconPop(); exitFillMode(); }
+  function close() { if (panel) panel.classList.remove('open'); hideHelp(); closeCpop(); closeIconPop(); exitFillMode(); hideGrid(); }
   function toggle() { if (panel && panel.classList.contains('open')) close(); else open(); }
 
   document.addEventListener('keydown', function (e) {
