@@ -460,7 +460,12 @@
       '@keyframes uilab-sweep{0%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(220%) skewX(-18deg)}}' +
       '@keyframes uilab-ind-spin{to{transform:rotate(360deg)}}' +
       '@keyframes uilab-ind-wobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}' +
-      '@keyframes uilab-ind-pop{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}';
+      '@keyframes uilab-ind-pop{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}' +
+      '@keyframes uilab-ind-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}' +
+      '@keyframes uilab-ind-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}' +
+      '@keyframes uilab-ind-heart{0%,30%,70%,100%{transform:scale(1)}15%,55%{transform:scale(1.15)}}' +
+      '@keyframes uilab-ind-rainbow{to{filter:hue-rotate(360deg)}}' +
+      '@keyframes uilab-ind-jelly{0%,100%{transform:scale(1,1)}25%{transform:scale(1.15,0.85)}50%{transform:scale(0.9,1.1)}75%{transform:scale(1.05,0.95)}}';
     document.head.appendChild(k);
   }
 
@@ -704,8 +709,18 @@
     '.ul-thing:hover{background:#262934;color:#fff;border-color:#3b4ad0}' +
     /* live element picker */
     '#uilab-pick-box{position:fixed;z-index:99990;pointer-events:none;border:2px solid #2bff88;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 14px rgba(43,255,136,.7),inset 0 0 12px rgba(43,255,136,.25);background:rgba(43,255,136,.06);transition:all .04s linear;display:none}' +
-    '#uilab-pick-box.locked{border-style:solid;border-color:#13c46a;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 18px rgba(43,255,136,.9);transition:none}' +
-    '#uilab-pick-box .tag{position:absolute;top:-18px;left:-2px;background:#13c46a;color:#04210f;font:600 9px Inter,sans-serif;padding:1px 6px;border-radius:4px;white-space:nowrap}' +
+    /* once locked, the box becomes the interaction surface — drag to move,
+     * corner handles to resize, top handle to rotate (twist) */
+    '#uilab-pick-box.locked{border-style:solid;border-color:#13c46a;pointer-events:auto;cursor:move;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 18px rgba(43,255,136,.9);transition:none;background:transparent}' +
+    '#uilab-pick-box .tag{position:absolute;top:-18px;left:-2px;background:#13c46a;color:#04210f;font:600 9px Inter,sans-serif;padding:1px 6px;border-radius:4px;white-space:nowrap;pointer-events:none}' +
+    '#uilab-pick-box .handle{position:absolute;width:10px;height:10px;background:#04210f;border:2px solid #2bff88;border-radius:50%;box-shadow:0 0 6px rgba(43,255,136,.9);display:none}' +
+    '#uilab-pick-box.locked .handle{display:block}' +
+    '#uilab-pick-box .h-nw{top:-6px;left:-6px;cursor:nwse-resize}' +
+    '#uilab-pick-box .h-ne{top:-6px;right:-6px;cursor:nesw-resize}' +
+    '#uilab-pick-box .h-sw{bottom:-6px;left:-6px;cursor:nesw-resize}' +
+    '#uilab-pick-box .h-se{bottom:-6px;right:-6px;cursor:nwse-resize}' +
+    '#uilab-pick-box .h-rot{top:-26px;left:50%;transform:translateX(-50%);cursor:grab;background:#2bff88;border-color:#04210f}' +
+    '#uilab-pick-box .h-rot::after{content:"";position:absolute;top:9px;left:50%;width:2px;height:14px;background:#2bff88;transform:translateX(-50%)}' +
     '#uilab-pick-dot{position:fixed;z-index:99991;pointer-events:none;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#7dffba,#2bff88 55%,transparent 72%);box-shadow:0 0 12px 3px rgba(43,255,136,.8);transform:translate(-50%,-50%);display:none}' +
     'body.uilab-picking{cursor:crosshair!important}' +
     /* paint-bucket fill tool */
@@ -1531,12 +1546,18 @@
     document.body.classList.add('uilab-picking');
     if (!pickBox) {
       pickBox = document.createElement('div'); pickBox.id = 'uilab-pick-box';
-      pickBox.innerHTML = '<div class="tag"></div>'; document.body.appendChild(pickBox);
+      pickBox.innerHTML = '<div class="tag"></div>' +
+        '<div class="handle h-nw" data-handle="nw"></div><div class="handle h-ne" data-handle="ne"></div>' +
+        '<div class="handle h-sw" data-handle="sw"></div><div class="handle h-se" data-handle="se"></div>' +
+        '<div class="handle h-rot" data-handle="rot"></div>';
+      document.body.appendChild(pickBox);
+      wirePickBox();
       pickDot = document.createElement('div'); pickDot.id = 'uilab-pick-dot'; document.body.appendChild(pickDot);
     }
     pickDot.style.display = 'block';
     document.addEventListener('mousemove', onPickMove, true);
     document.addEventListener('click', onPickClick, true);
+    document.addEventListener('keydown', onPickKey, true);
     window.addEventListener('scroll', repositionPick, true);
     window.addEventListener('resize', repositionPick, true);
   }
@@ -1544,12 +1565,62 @@
     document.body.classList.remove('uilab-picking');
     document.removeEventListener('mousemove', onPickMove, true);
     document.removeEventListener('click', onPickClick, true);
+    document.removeEventListener('keydown', onPickKey, true);
     window.removeEventListener('scroll', repositionPick, true);
     window.removeEventListener('resize', repositionPick, true);
     if (pickBox) { pickBox.style.display = 'none'; pickBox.classList.remove('locked'); }
     if (pickDot) pickDot.style.display = 'none';
   }
-  function inLab(el) { return !el || (panel && panel.contains(el)) || (el.id && String(el.id).indexOf('uilab') === 0) || (el.closest && el.closest('#uilab-panel,#uilab-toast,#uilab-help,#uilab-cpop,#uilab-iconpop,.ul-menu')); }
+  function onPickKey(e) {
+    if (!selectedEl) return;
+    var nudge = e.shiftKey ? 10 : 1, d = getInd(selectedEl), changed = false;
+    if (e.key === 'ArrowLeft') { ensureOrig(selectedEl); d.tx = (d.tx || 0) - nudge; changed = true; }
+    else if (e.key === 'ArrowRight') { ensureOrig(selectedEl); d.tx = (d.tx || 0) + nudge; changed = true; }
+    else if (e.key === 'ArrowUp') { ensureOrig(selectedEl); d.ty = (d.ty || 0) - nudge; changed = true; }
+    else if (e.key === 'ArrowDown') { ensureOrig(selectedEl); d.ty = (d.ty || 0) + nudge; changed = true; }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteElement(); return; }
+    else if (e.key === 'Escape') { e.preventDefault(); deselectElement(); return; }
+    if (changed) { e.preventDefault(); applyIndividual(selectedEl); repositionPick(); setIVal('tx', Math.round(d.tx)); setIVal('ty', Math.round(d.ty)); }
+  }
+  // direct manipulation: drag the green box to move, corner handles to resize, top handle to rotate
+  function wirePickBox() {
+    if (!pickBox || pickBox._wired) return; pickBox._wired = true;
+    var act = null, start, base, baseRect;
+    pickBox.addEventListener('mousedown', function (e) {
+      if (!selectedEl) return;
+      var h = e.target.closest('.handle');
+      act = h ? h.getAttribute('data-handle') : 'move';
+      ensureOrig(selectedEl);
+      var d = getInd(selectedEl);
+      start = { x: e.clientX, y: e.clientY };
+      base = { tx: d.tx || 0, ty: d.ty || 0, w: d.width != null ? d.width : selectedEl.getBoundingClientRect().width, h: d.height != null ? d.height : selectedEl.getBoundingClientRect().height, rot: d.rotate || 0 };
+      baseRect = selectedEl.getBoundingClientRect();
+      e.preventDefault(); e.stopPropagation();
+      document.addEventListener('mousemove', mv, true); document.addEventListener('mouseup', up, true);
+    });
+    function mv(e) {
+      if (!act || !selectedEl) return;
+      var d = getInd(selectedEl), dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (act === 'move') {
+        d.tx = base.tx + dx; d.ty = base.ty + dy;
+        setIVal('tx', Math.round(d.tx)); setIVal('ty', Math.round(d.ty));
+      } else if (act === 'rot') {
+        var cx = baseRect.left + baseRect.width / 2, cy = baseRect.top + baseRect.height / 2;
+        var ang = Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI + 90;
+        d.rotate = Math.round(ang); setIVal('rotate', d.rotate);
+      } else {  // resize
+        var sx = act.indexOf('e') >= 0 ? 1 : -1, sy = act.indexOf('s') >= 0 ? 1 : -1;
+        d.width = Math.max(10, base.w + sx * dx); d.height = Math.max(10, base.h + sy * dy);
+        setIVal('width', Math.round(d.width)); setIVal('height', Math.round(d.height));
+      }
+      applyIndividual(selectedEl); repositionPick();
+    }
+    function up() {
+      act = null;
+      document.removeEventListener('mousemove', mv, true); document.removeEventListener('mouseup', up, true);
+    }
+  }
+  function inLab(el) { return !el || (panel && panel.contains(el)) || (el.id && String(el.id).indexOf('uilab') === 0) || (el.closest && el.closest('#uilab-panel,#uilab-toast,#uilab-help,#uilab-cpop,#uilab-iconpop,#uilab-pick-box,.ul-menu')); }
   function descEl(el) {
     var s = el.tagName.toLowerCase();
     if (el.id && String(el.id).indexOf('uilab') !== 0) s += '#' + el.id;
@@ -1731,9 +1802,15 @@
       '<button class="ul-mini" data-ind="reverse" title="Rotate 180°">' + icon('rotate_right', 15) + '180</button>' +
       '<button class="ul-mini" data-ind="invert" title="Invert colors">' + icon('invert_colors', 15) + '</button></div>' +
       '<div class="ul-row"><label>Animate</label>' +
-      '<button class="ul-mini" data-ind="wobble">' + icon('vibration', 15) + 'Wobble</button>' +
-      '<button class="ul-mini" data-ind="spin">' + icon('refresh', 15) + 'Spin</button>' +
-      '<button class="ul-mini" data-ind="pop">' + icon('open_in_full', 15) + 'Pop</button></div>' +
+      '<button class="ul-mini" data-ind="wobble" title="Wobble">' + icon('vibration', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="spin" title="Spin">' + icon('refresh', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="pop" title="Pop">' + icon('open_in_full', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="float" title="Float">' + icon('expand_less', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="shake" title="Shake">' + icon('vibration', 15) + 'S</button></div>' +
+      '<div class="ul-row"><label>Animate +</label>' +
+      '<button class="ul-mini" data-ind="heart" title="Heartbeat">' + icon('favorite', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="jelly" title="Jelly">' + icon('water_drop', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="rainbow" title="Rainbow hue cycle">' + icon('palette', 15) + '</button></div>' +
 
       '<div class="ul-igroup">Filters</div>' +
       isl('bright', 'Brightness', 0.4, 2, 0.05) +
@@ -1766,7 +1843,7 @@
     setIVal('rotate', cur('rotate', 0));
     setIVal('skewX', cur('skewX', 0)); setIVal('skewY', cur('skewY', 0));
     setIVal('scaleX', cur('scaleX', 1)); setIVal('scaleY', cur('scaleY', 1));
-    ['fliph', 'flipv', 'reverse', 'invert', 'wobble', 'spin', 'pop'].forEach(function (k) {
+    ['fliph', 'flipv', 'reverse', 'invert', 'wobble', 'spin', 'pop', 'float', 'shake', 'heart', 'jelly', 'rainbow'].forEach(function (k) {
       var b = body.querySelector('[data-ind="' + k + '"]'); if (b) b.classList.toggle('on', !!d[k]);
     });
     var gn = body.querySelector('#ind-gang-num'); if (gn) gn.value = (d.gradAngle == null ? 135 : d.gradAngle);
@@ -1846,11 +1923,16 @@
     if (d.invert) f.push('invert(1)');
     if (d.effect) f.push(d.effect);
     s.filter = f.join(' ');
-    // creative animations (override transform while running)
+    // creative animations (transform-based ones override transform while running)
     var an = [];
     if (d.spin) an.push('uilab-ind-spin 3s linear infinite');
     if (d.wobble) an.push('uilab-ind-wobble .6s ease-in-out infinite');
     if (d.pop) an.push('uilab-ind-pop .9s ease-in-out infinite');
+    if (d.float) an.push('uilab-ind-float 2.4s ease-in-out infinite');
+    if (d.shake) an.push('uilab-ind-shake .25s ease-in-out infinite');
+    if (d.heart) an.push('uilab-ind-heart 1.2s ease-in-out infinite');
+    if (d.jelly) an.push('uilab-ind-jelly 1.6s ease-in-out infinite');
+    if (d.rainbow) an.push('uilab-ind-rainbow 4s linear infinite');
     s.animation = an.join(',');
   }
   /* gradient direction pad */
@@ -1958,7 +2040,7 @@
         [icon('image', 15) + 'From image file…', pickReplaceImage],
         [icon('emoji_symbols', 15) + 'Pick a Google icon…', function () { openIconPop(rb, replaceWithIcon); }]
       ]);
-    } else if (name === 'fliph' || name === 'flipv' || name === 'reverse' || name === 'invert' || name === 'wobble' || name === 'spin' || name === 'pop') {
+    } else if (['fliph', 'flipv', 'reverse', 'invert', 'wobble', 'spin', 'pop', 'float', 'shake', 'heart', 'jelly', 'rainbow'].indexOf(name) >= 0) {
       ensureOrig(selectedEl); d[name] = !d[name];
       var btn = panel.querySelector('[data-ind="' + name + '"]'); if (btn) btn.classList.toggle('on', !!d[name]);
       applyIndividual(selectedEl);

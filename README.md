@@ -73,6 +73,10 @@ next to it — drag the slider or type an exact value (out-of-range values clamp
 - **Mode — Global / Individual.** *Global* changes affect the whole app.
   *Individual* turns on a live element picker: a glowing green cursor and a
   green box latch onto whatever element your pointer finds; click to select it.
+  Once selected, the green box becomes the interaction surface — **drag the
+  box body to move**, **drag a corner handle to resize**, and **drag the top
+  handle to rotate (twist)** the element directly. Arrow keys nudge the
+  selection by 1px (Shift+Arrow = 10px); Delete removes it; Esc deselects.
   The box then **locks onto your selection and shows its name** until you're
   done, and an **Individual edit** section appears with the **full control set**
   applied to just that element — geometry (radius / padding / border + color),
