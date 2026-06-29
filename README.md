@@ -75,9 +75,14 @@ those to your markup for best results.
 - **Blend default ↔ preset** — a crossfade slider that interpolates numbers and
   colours between the baseline and the selected preset (0 % = default,
   100 % = full preset).
-- **Quick actions** — **Undo** (steps back through your changes), **Randomize**
-  (a fresh random look), **Slightly change** (nudges the current look a little),
-  and **✨ Claude insists** (applies Claude's curated clean grey look).
+- **Quick actions** — **Undo** (steps back through your changes),
+  **Slightly change** (nudges the current look a little), **Randomize all**
+  (a fresh random look), and **Randomize one** (changes a single random aspect).
+- **Keep while randomizing** — lock chips (Colour, Shade, Hue, Surfaces, Shape)
+  that pin a base you like so randomize leaves it alone and changes everything
+  else. e.g. set a dark shade and lock **Shade**, or a shiny look and lock
+  **Surfaces**, then randomize the rest. An installed background asset is always
+  preserved by Randomize.
 - **Save / load presets** — name the current look and save it; saved presets
   appear below the built-ins (click to load, 🗑 to delete). Stored in
   `localStorage` (`uilab:presets`).
@@ -90,9 +95,12 @@ those to your markup for best results.
   Tabler, SVG Repo, Hero Patterns, Transparent Textures, SVG Backgrounds,
   unDraw, Unsplash, Pexels, Google Fonts). Download an asset, then insert it
   as a background via **Image…** (local file) or a pasted URL, with
-  fit (cover / contain / tile), opacity, darken-scrim and blur. The inserted
-  background sits behind the app's content surfaces and is removed cleanly on
-  Reset / Disable. Customise the link list via `UILAB_CONFIG.assetSites`.
+  fit (cover / contain / tile), opacity, darken-scrim and blur. Once an asset
+  is installed a **Randomize asset** button appears that shuffles its
+  presentation (fit / opacity / scrim / blur) while keeping your image. The
+  inserted background sits behind the app's content surfaces and is removed
+  cleanly on Reset / Disable. Customise the link list via
+  `UILAB_CONFIG.assetSites`.
 - **Effects** — hue-rotate, saturate, contrast, brightness, blur, invert, plus
   scanlines, noise, vignette and animated accent — each with an **intensity
   slider** so you can mix the effect in at less than 100 % (raising a slider

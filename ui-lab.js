@@ -351,7 +351,8 @@
   var history = [], mode = 'global', selectedPreset = null,
     blend = 1, blendBase = null, blendTarget = null,
     selectedEl = null, origStyles = [], pickBox = null, pickDot = null,
-    UPKEY = (CFG.presetsKey || 'uilab:presets');
+    UPKEY = (CFG.presetsKey || 'uilab:presets'),
+    locks = { accent: false, dark: false, hue: false, surfaces: false, shape: false };
 
   var PANEL_CSS =
     '#uilab-panel{position:fixed;top:0;right:0;width:312px;height:100vh;z-index:99999;' +
@@ -411,8 +412,12 @@
     '.ul-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0 2px}' +
     '.ul-act{background:#1d1f27;border:1px solid #2e313c;color:#c5c9d4;border-radius:7px;padding:7px 6px;font:inherit;font-size:10.5px;cursor:pointer;transition:.13s;display:flex;align-items:center;justify-content:center;gap:5px}' +
     '.ul-act:hover{background:#262934;color:#fff;border-color:#3b4ad0}' +
-    '.ul-act.claude{background:#2a1f3a;border-color:#5a3a8a;color:#d9b6ff}.ul-act.claude:hover{background:#34254a}' +
-    '.ul-act.wide{grid-column:1/-1}' +
+    '.ul-act.wide{grid-column:1/-1;width:100%}' +
+    '.ul-locks{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:9px 0 2px}' +
+    '.lk-label{font-size:10px;color:#6f7384;width:100%;margin-bottom:1px}' +
+    '.ul-lock{background:#1b1d24;border:1px solid #2b2e38;color:#9aa0b2;border-radius:20px;padding:4px 10px;font:inherit;font-size:10px;cursor:pointer;transition:.13s}' +
+    '.ul-lock:hover{border-color:#3b4ad0;color:#fff}' +
+    '.ul-lock.on{background:#13a85a;border-color:#13a85a;color:#04210f;font-weight:600}' +
     '.ul-up{display:flex;align-items:center;gap:6px;background:#191b22;border:1px solid #2a2d36;border-radius:7px;padding:5px 6px 5px 9px;margin-bottom:5px}' +
     '.ul-up span{flex:1;font-size:11px;color:#c8ccd6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}' +
     '.ul-up button{background:none;border:none;color:#6f7384;cursor:pointer;font-size:13px;padding:2px 5px;border-radius:5px}.ul-up button:hover{color:#ff6b8a;background:#2a1d22}' +
@@ -483,9 +488,16 @@
       '<span class="ul-num" data-blendnum>100%</span></div>' +
       '<div class="ul-acts">' +
       '<button class="ul-act" data-x="undo">↶ Undo</button>' +
-      '<button class="ul-act" data-x="random">🎲 Randomize</button>' +
       '<button class="ul-act" data-x="nudge">✦ Slightly change</button>' +
-      '<button class="ul-act claude" data-x="claude">✨ Claude insists</button>' +
+      '<button class="ul-act" data-x="random">🎲 Randomize all</button>' +
+      '<button class="ul-act" data-x="randomone">🎯 Randomize one</button>' +
+      '</div>' +
+      '<div class="ul-locks"><span class="lk-label">Keep while randomizing:</span>' +
+      '<button class="ul-lock" data-lock="accent">Colour</button>' +
+      '<button class="ul-lock" data-lock="dark">Shade</button>' +
+      '<button class="ul-lock" data-lock="hue">Hue</button>' +
+      '<button class="ul-lock" data-lock="surfaces">Surfaces</button>' +
+      '<button class="ul-lock" data-lock="shape">Shape</button>' +
       '</div>' +
       '<div class="ul-row" style="margin-top:9px"><input class="ul-url" id="ul-preset-name" type="text" placeholder="my preset name…">' +
       '<button class="ul-mini" data-x="savepreset">Save</button></div>' +
@@ -533,7 +545,8 @@
         '</select></div>' +
         slider('bgOpacity', 'Image opacity', 0, 1, 0.05) +
         slider('bgScrim', 'Darken', 0, 0.9, 0.05) +
-        slider('bgBlur', 'Image blur', 0, 12, 0.5), true) +
+        slider('bgBlur', 'Image blur', 0, 12, 0.5) +
+        '<button class="ul-act wide" id="ul-randasset" data-x="randasset" style="display:none;margin-top:4px">🎲 Randomize asset</button>', true) +
 
       sec('Effects',
         slider('hueRotate', 'Hue rotate', 0, 360, 1) +
@@ -663,6 +676,8 @@
     panel.querySelectorAll('[data-mode]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === mode); });
     panel.classList.toggle('mode-ind', mode === 'individual');
     var ind = panel.querySelector('#ul-ind'); if (ind) ind.classList.toggle('disabled', mode !== 'individual');
+    panel.querySelectorAll('[data-lock]').forEach(function (b) { b.classList.toggle('on', !!locks[b.getAttribute('data-lock')]); });
+    var ra = panel.querySelector('#ul-randasset'); if (ra) ra.style.display = S.bgImage ? 'block' : 'none';
   }
 
   function applyPreset(name) {
@@ -743,11 +758,12 @@
     apply();
   }
 
-  /* ---- randomize / nudge / claude --------------------------------------- */
+  /* ---- randomize / randomize-one / nudge -------------------------------- */
   function rand(a, b) { return a + Math.random() * (b - a); }
   function randHex() { return arrHex([rand(0, 255), rand(0, 255), rand(0, 255)]); }
   function randomize() {
     pushHistory(); selectedPreset = null; blend = 1;
+    var keep = clone(S);
     S = Object.assign(clone(BASE), {
       density: Math.round(rand(0.75, 1.3) * 100) / 100,
       radius: Math.round(rand(0, 20)),
@@ -759,7 +775,50 @@
       neon: Math.random() < 0.3, pulse: Math.random() < 0.2,
       chroma: Math.random() < 0.25 ? Math.round(rand(1, 4)) : 0
     });
-    teardown(); apply(); toast('Randomized 🎲');
+    applyLocks(keep);
+    // never wipe an installed asset when randomizing the theme
+    S.bgImage = keep.bgImage; S.bgFit = keep.bgFit; S.bgOpacity = keep.bgOpacity;
+    S.bgScrim = keep.bgScrim; S.bgBlur = keep.bgBlur;
+    teardown(); apply(); toast('Randomized 🎲' + lockSummary());
+  }
+  // re-apply any "kept" (locked) aspects from a previous state
+  function applyLocks(keep) {
+    if (locks.accent) { S.accent = keep.accent; S.accent2 = keep.accent2; }
+    if (locks.hue) { S.h = keep.h; }
+    if (locks.dark) { S.l = keep.l; S.paletteOn = keep.paletteOn; }
+    if (locks.surfaces) { S.gradients = keep.gradients; S.glow = keep.glow; S.shadow = keep.shadow; S.neon = keep.neon; }
+    if (locks.shape) { S.radius = keep.radius; S.density = keep.density; S.borderW = keep.borderW; }
+  }
+  function lockSummary() {
+    var on = Object.keys(locks).filter(function (k) { return locks[k]; });
+    return on.length ? ' (kept ' + on.join(', ') + ')' : '';
+  }
+  // randomize a single random aspect (respecting locks)
+  function randomizeOne() {
+    pushHistory();
+    var pool = [];
+    if (!locks.accent) pool.push(['accent', function () { S.accent = randHex(); S.accent2 = randHex(); }]);
+    if (!locks.hue) pool.push(['hue', function () { S.paletteOn = true; S.h = Math.round(rand(0, 360)); }]);
+    if (!locks.dark) pool.push(['shade', function () { S.paletteOn = true; S.l = Math.round(rand(4, 16)); }]);
+    pool.push(['saturation', function () { S.paletteOn = true; S.s = Math.round(rand(6, 52)); }]);
+    if (!locks.shape) pool.push(['radius', function () { S.radius = Math.round(rand(0, 20)); }]);
+    if (!locks.shape) pool.push(['density', function () { S.density = Math.round(rand(0.75, 1.3) * 100) / 100; }]);
+    if (!locks.surfaces) pool.push(['glow', function () { S.glow = Math.round(rand(0, 2.5) * 10) / 10; }]);
+    if (!locks.surfaces) pool.push(['shadow', function () { S.shadow = Math.round(rand(0, 2.2) * 10) / 10; }]);
+    if (!locks.surfaces) pool.push(['gradients', function () { S.gradients = !S.gradients; }]);
+    if (!pool.length) { toast('Everything is locked'); return; }
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    pick[1](); teardown(); apply(); toast('Randomized: ' + pick[0]);
+  }
+  // randomize how an installed background asset is presented (keeps the image)
+  function randomizeAsset() {
+    if (!S.bgImage) { toast('Insert an asset first'); return; }
+    pushHistory();
+    S.bgFit = ['cover', 'contain', 'repeat'][Math.floor(rand(0, 3))];
+    S.bgOpacity = Math.round(rand(0.35, 1) * 20) / 20;
+    S.bgScrim = Math.round(rand(0, 0.7) * 20) / 20;
+    S.bgBlur = Math.round(rand(0, 8) * 2) / 2;
+    apply(); toast('Asset randomized');
   }
   function slightlyChange() {
     pushHistory();
@@ -774,15 +833,6 @@
     S.accent = lerpHex(S.accent || BASE.accent, randHex(), 0.18);
     teardown(); apply(); toast('Slightly changed ✦');
   }
-  function claudePick() {
-    pushHistory(); selectedPreset = null; blend = 1;
-    S = Object.assign(clone(BASE), {
-      radius: 7, density: 0.96, shadow: 0.4, glow: 0, gradients: false, borderW: 1,
-      paletteOn: true, h: 225, s: 7, l: 9, accent: '#8a90a3', accent2: '#8a90a3'
-    });
-    teardown(); apply(); toast('Claude insists on this one 😌');
-  }
-
   /* ---- user presets (save / load / delete) ------------------------------ */
   function getUserPresets() { try { return JSON.parse(localStorage.getItem(UPKEY)) || {}; } catch (e) { return {}; } }
   function setUserPresets(o) { try { localStorage.setItem(UPKEY, JSON.stringify(o)); } catch (e) {} }
@@ -938,19 +988,22 @@
     // snapshot before any style-changing interaction (for Undo)
     panel.addEventListener('pointerdown', function (e) {
       // one undo-snapshot per gesture on continuous controls, presets & preset loads
-      // (randomize / nudge / claude push their own history inside the function)
+      // (randomize / randomize-one / nudge push their own history inside the function)
       if (e.target.closest('input[type=range],input[type=color],select,.ul-sw,.ul-preset,[data-blend],[data-up]')) pushHistory();
     }, true);
 
     panel.addEventListener('click', function (e) {
       var m = e.target.closest('[data-mode]'); if (m) { setMode(m.getAttribute('data-mode')); return; }
+      var lk = e.target.closest('[data-lock]');
+      if (lk) { var lkk = lk.getAttribute('data-lock'); locks[lkk] = !locks[lkk]; lk.classList.toggle('on', locks[lkk]); return; }
       var x = e.target.closest('[data-x]');
       if (x) {
         var a = x.getAttribute('data-x');
         if (a === 'undo') undo();
         else if (a === 'random') randomize();
+        else if (a === 'randomone') randomizeOne();
         else if (a === 'nudge') slightlyChange();
-        else if (a === 'claude') claudePick();
+        else if (a === 'randasset') randomizeAsset();
         else if (a === 'savepreset') saveUserPreset();
         return;
       }
