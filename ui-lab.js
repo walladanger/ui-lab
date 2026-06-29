@@ -627,15 +627,21 @@
   var PANEL_CSS =
     '#uilab-panel{position:fixed;top:0;right:0;width:320px;height:100vh;z-index:99999;' +
     'background:#15161c;border-left:1px solid #2a2c34;color:#cfd2dd;' +
-    'font:12px/1.4 "Inter",system-ui,sans-serif;display:flex;flex-direction:column;' +
+    'font:13px/1.45 "Inter",system-ui,sans-serif;display:flex;flex-direction:column;' +
     'box-shadow:-8px 0 30px rgba(0,0,0,0.5);transform:translateX(100%);transition:transform .22s ease}' +
     '#uilab-panel.ul-left{transform:translateX(-100%)}' +
     '#uilab-panel.open{transform:none}' +
     '#uilab-panel.ul-left.open{transform:none}' +
     '#uilab-panel *{box-sizing:border-box}' +
     '.ul-head{display:flex;align-items:center;gap:8px;padding:11px 13px;border-bottom:1px solid #25272f;flex-shrink:0}' +
-    '.ul-head b{font-size:12.5px;font-weight:600;color:#eceef5;letter-spacing:.02em;flex:1}' +
-    '.ul-tag{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#7e8aff;border:1px solid #303a6e;background:#1a1f3a;padding:2px 6px;border-radius:5px}' +
+    '.ul-head .ul-logo{display:flex;align-items:center;gap:7px;flex:1;min-width:0}' +
+    '.ul-head .ul-logo-icon{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#5b6bf8,#22d3ee);display:flex;align-items:center;justify-content:center;flex-shrink:0}' +
+    '.ul-head .ul-logo-text{font:600 15px/1 "Inter",system-ui,sans-serif;color:#eceef5;letter-spacing:.01em}' +
+    '.ul-head .ul-logo-ver{font:500 9px/1 "Inter",system-ui,sans-serif;color:#6f7384;letter-spacing:.03em;margin-left:2px}' +
+    '.ul-tag{font-size:8px;text-transform:uppercase;letter-spacing:.08em;color:#7e8aff;border:1px solid #303a6e;background:#1a1f3a;padding:2px 5px;border-radius:5px}' +
+    '.ul-release-btn{background:#1a2540;border:1.5px solid #4ea4ff;color:#4ea4ff;border-radius:6px;padding:2px 6px;cursor:pointer;font:500 10px "Inter",system-ui,sans-serif;display:flex;align-items:center;gap:3px;box-shadow:0 0 8px rgba(78,164,255,.5),0 0 16px rgba(78,164,255,.2);transition:all .15s}' +
+    '.ul-release-btn:hover{background:#4ea4ff;color:#0a0d14;box-shadow:0 0 12px rgba(78,164,255,.8),0 0 24px rgba(78,164,255,.4)}' +
+    '.ul-release-btn[hidden]{display:none}' +
     '.ul-x{background:none;border:none;color:#7c8092;cursor:pointer;font-size:16px;line-height:1;padding:3px 5px;border-radius:5px}' +
     '.ul-x:hover{background:#23252e;color:#fff}' +
     '.ul-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px 13px 32px}' +
@@ -718,7 +724,8 @@
     '.ul-up button{background:none;border:none;color:#6f7384;cursor:pointer;font-size:13px;padding:2px 5px;border-radius:5px}.ul-up button:hover{color:#ff6b8a;background:#2a1d22}' +
     '.ul-ind{border-top:1px solid #23252e;padding:10px 0 4px}' +
     '.ul-ind .pick-hint{font-size:10.5px;color:#56d18a;line-height:1.4;margin-bottom:9px}' +
-    '.ul-ind.disabled{opacity:.45;pointer-events:none}' +
+    '.ul-ind.disabled{opacity:.45}' +
+    '.ul-ind.disabled .ul-rows{pointer-events:none}' +
     '.ul-igroup{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:#5d616f;margin:8px 0 6px;border-top:1px dashed #25272f;padding-top:7px}' +
     '.ul-pad{width:74px;height:74px;border:1px solid #34373f;border-radius:8px;background:#1a1c24;position:relative;cursor:crosshair;flex-shrink:0}' +
     '.ul-pad .pad-dot{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--accent,#5b6bf8);transform:translate(-50%,-50%);box-shadow:0 0 6px var(--accent,#5b6bf8)}' +
@@ -841,7 +848,11 @@
     panel.id = 'uilab-panel';
 
     panel.innerHTML =
-      '<div class="ul-head"><b>UI Lab</b><span class="ul-tag">dev</span>' +
+      '<div class="ul-head">' +
+      '<div class="ul-logo"><span class="ul-logo-icon">' + icon('palette', 14) + '</span>' +
+      '<span class="ul-logo-text">UI Lab</span><span class="ul-logo-ver">v0.9</span></div>' +
+      '<button class="ul-release-btn" id="ul-release" hidden data-act="release" title="Release selection (Esc)">' + icon('deselect', 13) + 'Release</button>' +
+      '<span class="ul-tag">dev</span>' +
       '<button class="ul-x" title="Close">' + icon('close', 17) + '</button></div>' +
       '<div class="ul-body">' +
 
@@ -1006,6 +1017,7 @@
       '<div class="ul-sub">Click an element, then style just that one.</div>' +
       '<div class="ul-rows" id="ul-ind-body">' +
       '<div class="pick-hint">Switch to <b>Individual</b> mode, then click any element in the app. The green box latches onto what your pointer finds.</div>' +
+      moveTransformHTML(false) +
       '</div></div>' +
 
       // LAB SETTINGS — UI Lab's own knobs (distinct green styling, always last)
@@ -1156,6 +1168,7 @@
         else if (act === 'save') saveFile();
         else if (act === 'undo') undo();
         else if (act === 'redo') redo();
+        else if (act === 'release') deselectElement();
         else if (act === 'reset') { pushHistory(); S = clone(BASE); blend = 1; selectedPreset = null; teardown(); apply(); toast('Reset to baseline'); }
         else if (act === 'disable') { teardown(); close(); toast('Lab disabled — app pristine'); }
         else if (act === 'copy') {
@@ -1785,7 +1798,7 @@
       start = { x: e.clientX, y: e.clientY };
       base = { tx: d.tx || 0, ty: d.ty || 0, w: d.width != null ? d.width : selectedEl.getBoundingClientRect().width, h: d.height != null ? d.height : selectedEl.getBoundingClientRect().height, rot: d.rotate || 0 };
       baseRect = selectedEl.getBoundingClientRect();
-      showGrid();
+      pushHistory(); showGrid();
       e.preventDefault(); e.stopPropagation();
       document.addEventListener('mousemove', mv, true); document.addEventListener('mouseup', up, true);
     });
@@ -1847,6 +1860,7 @@
     boxTo(el);
     pickBox.classList.add('locked');
     if (pickDot) pickDot.style.display = 'none';
+    var rb = panel.querySelector('#ul-release'); if (rb) rb.hidden = false;
     renderIndividual();
     var ind = panel.querySelector('#ul-ind');
     if (ind) ind.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1856,8 +1870,9 @@
     selectedEl = null;
     if (pickBox) pickBox.classList.remove('locked');
     if (mode === 'individual' && pickDot) pickDot.style.display = 'block';
+    var rb = panel.querySelector('#ul-release'); if (rb) rb.hidden = true;
     var body = panel.querySelector('#ul-ind-body');
-    if (body) body.innerHTML = '<div class="pick-hint">Click another element in the app to edit it. The green box latches onto what your pointer finds.</div>';
+    if (body) body.innerHTML = '<div class="pick-hint">Click another element in the app to edit it. The green box latches onto what your pointer finds.</div>' + moveTransformHTML(false);
   }
   function ensureOrig(el) {
     for (var i = 0; i < origStyles.length; i++) if (origStyles[i].el === el) return;
@@ -1937,6 +1952,39 @@
       '<span class="ul-numwrap"><input type="number" class="ul-num" data-iknum="' + prop + '" min="' + min + '" max="' + max + '" step="' + step + '">' +
       (unit ? '<span class="ul-unit">' + unit + '</span>' : '') + '</span></div>';
   }
+  function moveTransformHTML(hasSelection) {
+    return '<div class="ul-igroup">Move &amp; transform</div>' +
+      '<div class="ul-row"><label>Tools</label>' +
+      '<button class="ul-mini" data-ind="grab" title="Drag the element to move it"' + (hasSelection ? '' : ' disabled') + '>' + icon('open_with', 15) + 'Grab</button>' +
+      '<button class="ul-mini" data-ind="replace" title="Replace with an image or Google icon"' + (hasSelection ? '' : ' disabled') + '>' + icon('swap_horiz', 15) + 'Replace</button>' +
+      '<button class="ul-mini" data-ind="del" title="Delete this element"' + (hasSelection ? '' : ' disabled') + '>' + icon('delete', 15) + '</button></div>' +
+      isl('tx', 'Move X', -400, 400, 1, 'px') +
+      isl('ty', 'Move Y', -400, 400, 1, 'px') +
+      isl('width', 'Resize W', 10, 800, 1, 'px') +
+      isl('height', 'Resize H', 10, 500, 1, 'px') +
+      isl('rotate', 'Twist', -180, 180, 1, '°') +
+      isl('skewX', 'Morph X', -60, 60, 1, '°') +
+      isl('skewY', 'Morph Y', -60, 60, 1, '°') +
+      isl('scaleX', 'Stretch W', 0.2, 3, 0.05, '×') +
+      isl('scaleY', 'Stretch H', 0.2, 3, 0.05, '×') +
+      '<div class="ul-row"><label>Flip</label>' +
+      '<button class="ul-mini" data-ind="fliph" title="Mirror horizontally"' + (hasSelection ? '' : ' disabled') + '>' + icon('flip', 15) + 'H</button>' +
+      '<button class="ul-mini" data-ind="flipv" title="Mirror vertically"' + (hasSelection ? '' : ' disabled') + '>' + icon('flip', 15) + 'V</button>' +
+      '<button class="ul-mini" data-ind="reverse" title="Rotate 180°"' + (hasSelection ? '' : ' disabled') + '>' + icon('rotate_right', 15) + '180</button>' +
+      '<button class="ul-mini" data-ind="invert" title="Invert colors"' + (hasSelection ? '' : ' disabled') + '>' + icon('invert_colors', 15) + '</button></div>' +
+      '<div class="ul-row"><label>Animate</label>' +
+      '<button class="ul-mini" data-ind="wobble" title="Wobble"' + (hasSelection ? '' : ' disabled') + '>' + icon('vibration', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="spin" title="Spin"' + (hasSelection ? '' : ' disabled') + '>' + icon('refresh', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="pop" title="Pop"' + (hasSelection ? '' : ' disabled') + '>' + icon('open_in_full', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="float" title="Float"' + (hasSelection ? '' : ' disabled') + '>' + icon('expand_less', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="shake" title="Shake"' + (hasSelection ? '' : ' disabled') + '>' + icon('vibration', 15) + 'S</button></div>' +
+      '<div class="ul-row"><label>Animate +</label>' +
+      '<button class="ul-mini" data-ind="heart" title="Heartbeat"' + (hasSelection ? '' : ' disabled') + '>' + icon('favorite', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="jelly" title="Jelly"' + (hasSelection ? '' : ' disabled') + '>' + icon('water_drop', 15) + '</button>' +
+      '<button class="ul-mini" data-ind="rainbow" title="Rainbow hue cycle"' + (hasSelection ? '' : ' disabled') + '>' + icon('palette', 15) + '</button></div>' +
+      '<div class="ul-row"><label>Tap to animate</label>' +
+      '<button class="ul-mini" data-ind="tap" title="Animations only fire when the element is clicked in Global mode; auto-stop after 30 s"' + (hasSelection ? '' : ' disabled') + '>' + icon('touch_app', 15) + 'On click · 30s</button></div>';
+  }
   function renderIndividual() {
     var body = panel.querySelector('#ul-ind-body'); if (!body) return;
     var cs = getComputedStyle(selectedEl);
@@ -1974,37 +2022,7 @@
       isl('opacity', 'Opacity', 0.1, 1, 0.05) +
       isl('scale', 'Scale', 0.5, 1.6, 0.02, '×') +
 
-      '<div class="ul-igroup">Move &amp; transform</div>' +
-      '<div class="ul-row"><label>Tools</label>' +
-      '<button class="ul-mini" data-ind="grab" title="Drag the element to move it">' + icon('open_with', 15) + 'Grab</button>' +
-      '<button class="ul-mini" data-ind="replace" title="Replace with an image or Google icon">' + icon('swap_horiz', 15) + 'Replace</button>' +
-      '<button class="ul-mini" data-ind="del" title="Delete this element">' + icon('delete', 15) + '</button></div>' +
-      isl('tx', 'Move X', -400, 400, 1, 'px') +
-      isl('ty', 'Move Y', -400, 400, 1, 'px') +
-      isl('width', 'Resize W', 10, 800, 1, 'px') +
-      isl('height', 'Resize H', 10, 500, 1, 'px') +
-      isl('rotate', 'Twist', -180, 180, 1, '°') +
-      isl('skewX', 'Morph X', -60, 60, 1, '°') +
-      isl('skewY', 'Morph Y', -60, 60, 1, '°') +
-      isl('scaleX', 'Stretch W', 0.2, 3, 0.05, '×') +
-      isl('scaleY', 'Stretch H', 0.2, 3, 0.05, '×') +
-      '<div class="ul-row"><label>Flip</label>' +
-      '<button class="ul-mini" data-ind="fliph" title="Mirror horizontally">' + icon('flip', 15) + 'H</button>' +
-      '<button class="ul-mini" data-ind="flipv" title="Mirror vertically">' + icon('flip', 15) + 'V</button>' +
-      '<button class="ul-mini" data-ind="reverse" title="Rotate 180°">' + icon('rotate_right', 15) + '180</button>' +
-      '<button class="ul-mini" data-ind="invert" title="Invert colors">' + icon('invert_colors', 15) + '</button></div>' +
-      '<div class="ul-row"><label>Animate</label>' +
-      '<button class="ul-mini" data-ind="wobble" title="Wobble">' + icon('vibration', 15) + '</button>' +
-      '<button class="ul-mini" data-ind="spin" title="Spin">' + icon('refresh', 15) + '</button>' +
-      '<button class="ul-mini" data-ind="pop" title="Pop">' + icon('open_in_full', 15) + '</button>' +
-      '<button class="ul-mini" data-ind="float" title="Float">' + icon('expand_less', 15) + '</button>' +
-      '<button class="ul-mini" data-ind="shake" title="Shake">' + icon('vibration', 15) + 'S</button></div>' +
-      '<div class="ul-row"><label>Animate +</label>' +
-      '<button class="ul-mini" data-ind="heart" title="Heartbeat">' + icon('favorite', 15) + '</button>' +
-      '<button class="ul-mini" data-ind="jelly" title="Jelly">' + icon('water_drop', 15) + '</button>' +
-      '<button class="ul-mini" data-ind="rainbow" title="Rainbow hue cycle">' + icon('palette', 15) + '</button></div>' +
-      '<div class="ul-row"><label>Tap to animate</label>' +
-      '<button class="ul-mini" data-ind="tap" title="Animations only fire when the element is clicked in Global mode; auto-stop after 30 s">' + icon('touch_app', 15) + 'On click · 30s</button></div>' +
+      moveTransformHTML(true) +
 
       '<div class="ul-igroup">Filters</div>' +
       isl('bright', 'Brightness', 0.4, 2, 0.05) +
@@ -2223,7 +2241,9 @@
     host.appendChild(n);
   }
   function indAction(name) {
+    if (name === 'release') { deselectElement(); return; }
     if (!selectedEl) { toast('Pick an element first'); return; }
+    pushHistory();
     var d = getInd(selectedEl);
     if (name === 'gradon') {
       ensureOrig(selectedEl);
