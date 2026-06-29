@@ -755,9 +755,6 @@
     '.ul-sec.ul-labsec input[type=range]{accent-color:#2bff88}' +
     '.ul-sec.ul-labsec .ul-num:focus{border-color:#2bff88}' +
     '.ul-sec.ul-labsec .ul-sw.on{background:#13a85a}' +
-    /* snap-to-grid overlay (visible only while a drag is in progress) */
-    '#uilab-grid{position:fixed;inset:0;pointer-events:none;z-index:99989;display:none;background-image:linear-gradient(rgba(43,255,136,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(43,255,136,.15) 1px,transparent 1px);background-size:var(--ul-grid,8px) var(--ul-grid,8px)}' +
-    '#uilab-grid.show{display:block}' +
     '.uilab-inserted{box-sizing:border-box}';
 
   /* ---- control builders -------------------------------------------------- */
@@ -989,7 +986,7 @@
       '<div class="ul-row"><label>· Rotation snap</label>' +
       '<input type="range" data-lk="snapAngle" min="0" max="90" step="5">' +
       '<span class="ul-numwrap"><input type="number" class="ul-num" data-lknum="snapAngle" min="0" max="90" step="5"><span class="ul-unit">°</span></span></div>' +
-      '<div class="ul-note">Snap applies to <b>drag-to-move</b>, <b>resize handles</b>, and <b>arrow-key nudges</b> in Individual edit. A green grid shows while you drag. Rotation snap 0 = off.</div>' +
+      '<div class="ul-note">Snap applies to <b>drag-to-move</b>, <b>resize handles</b>, and <b>arrow-key nudges</b> in Individual edit. Snap-only — no visible grid. Rotation snap 0 = off.</div>' +
       '<div class="ul-note">Hotkey: <b>' + L.hotkey + '</b> toggles UI Lab. Settings here persist across Reset / Disable.</div>' +
       '<button class="ul-act wide" data-act="resetlab" style="margin-top:4px">' + icon('restart_alt', 14) + 'Reset UI Lab settings</button>' +
       '</div></div>' +
@@ -1608,14 +1605,9 @@
   // snap helpers: round a value to the nearest multiple of step (no-op if disabled)
   function snapV(v) { return (L.snapEnabled && L.snapSize > 0) ? Math.round(v / L.snapSize) * L.snapSize : v; }
   function snapA(v) { return (L.snapEnabled && L.snapAngle > 0) ? Math.round(v / L.snapAngle) * L.snapAngle : v; }
-  function showGrid() {
-    if (!L.snapEnabled) return;
-    var g = document.getElementById('uilab-grid');
-    if (!g) { g = document.createElement('div'); g.id = 'uilab-grid'; document.body.appendChild(g); }
-    g.style.setProperty('--ul-grid', (L.snapSize || 8) + 'px');
-    g.classList.add('show');
-  }
-  function hideGrid() { var g = document.getElementById('uilab-grid'); if (g) g.classList.remove('show'); }
+  // grid is snap-only — no visual overlay (kept as no-ops so call sites stay tidy)
+  function showGrid() {}
+  function hideGrid() { var g = document.getElementById('uilab-grid'); if (g) g.remove(); }
 
   // direct manipulation: drag the green box to move, corner handles to resize, top handle to rotate
   function wirePickBox() {
