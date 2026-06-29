@@ -34,6 +34,11 @@ That's the entire footprint. **To remove completely:** delete the `<script>`
 line (and the menu entry if you added one). Optionally clear the
 `localStorage` key (`uilab:<path>`).
 
+> Already running UI Lab somewhere else? Open the **File** panel and use the
+> **Snippet** button (copies the `<script>` line) and the **ui-lab.js** button
+> (downloads the current file). Drop both into another project — done.
+> Full step-by-step: [INSTALL.md](INSTALL.md).
+
 ## Configure per project (optional)
 
 Set `window.UILAB_CONFIG` **before** the script loads to point the geometry

@@ -760,7 +760,11 @@
         '<button class="ul-act danger" data-act="disable">' + icon('power_settings_new') + 'Disable</button>' +
         '<button class="ul-act wide pri-act" data-act="copy">' + icon('content_copy') + 'Copy CSS</button>' +
         '</div>' +
-        '<div class="ul-note">Copy CSS → clipboard (the :root vars + override rules). Paste into your app\'s stylesheet to bake in the look.</div>') +
+        '<div class="ul-note">Copy CSS → clipboard (the :root vars + override rules). Paste into your app\'s stylesheet to bake in the look.</div>' +
+        '<div class="ul-row" style="margin-top:6px"><label>Add to a project</label>' +
+        '<button class="ul-mini" data-act="getsnippet">' + icon('content_paste', 14) + 'Snippet</button>' +
+        '<button class="ul-mini" data-act="getfile">' + icon('download', 14) + 'ui-lab.js</button></div>' +
+        '<div class="ul-note">Drop <b>ui-lab.js</b> into any project and paste the &lt;script&gt; snippet near &lt;/body&gt;. Opens with <b>Ctrl+Shift+L</b>. Fully non-destructive — see README / INSTALL.md.</div>') +
 
       // PRESETS
       sec('Presets',
@@ -1000,6 +1004,8 @@
         else if (act === 'reset') { pushHistory(); S = clone(BASE); blend = 1; selectedPreset = null; teardown(); apply(); toast('Reset to baseline'); }
         else if (act === 'disable') { teardown(); close(); toast('Lab disabled — app pristine'); }
         else if (act === 'copy') copyCSS();
+        else if (act === 'getsnippet') copySnippet();
+        else if (act === 'getfile') downloadSelf();
         return;
       }
     });
@@ -1215,6 +1221,33 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 200);
       toast('Saved ui-lab-look.json');
     } catch (e) { toast('Save failed'); }
+  }
+  /* ---- install into another project: one-line snippet + ui-lab.js download */
+  var SNIPPET_HTML = '<!-- UI Lab — drop-in non-destructive theme/effects editor. Press Ctrl+Shift+L to open. -->\n<script src="ui-lab.js"></script>';
+  function copySnippet() {
+    var done = function () { toast('Snippet copied — paste before </body>'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(SNIPPET_HTML).then(done, function () { fallbackCopy(SNIPPET_HTML); done(); });
+    else { fallbackCopy(SNIPPET_HTML); done(); }
+  }
+  function downloadSelf() {
+    // grab the live script source via its <script src=...> URL (cheap + works file://)
+    var src = (function () {
+      var ss = document.getElementsByTagName('script');
+      for (var i = 0; i < ss.length; i++) { var s = ss[i].src || ''; if (/ui-lab\.js(\?|$)/.test(s)) return s; }
+      return null;
+    })();
+    if (!src) { toast('Could not locate ui-lab.js'); return; }
+    fetch(src).then(function (r) { return r.text(); }).then(function (text) {
+      var blob = new Blob([text], { type: 'text/javascript' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ui-lab.js';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+      toast('Downloaded ui-lab.js');
+    }).catch(function () {
+      // file:// fallback: open the source in a new tab so the user can Save As
+      window.open(src, '_blank', 'noopener,noreferrer');
+      toast('Opened ui-lab.js — Save As… to download');
+    });
   }
   function importLook(text) {
     try {
