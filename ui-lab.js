@@ -639,8 +639,9 @@
     '.ul-head .ul-logo-text{font:600 15px/1 "Inter",system-ui,sans-serif;color:#eceef5;letter-spacing:.01em}' +
     '.ul-head .ul-logo-ver{font:500 9px/1 "Inter",system-ui,sans-serif;color:#6f7384;letter-spacing:.03em;margin-left:2px}' +
     '.ul-tag{font-size:8px;text-transform:uppercase;letter-spacing:.08em;color:#7e8aff;border:1px solid #303a6e;background:#1a1f3a;padding:2px 5px;border-radius:5px}' +
-    '.ul-release-btn{background:#1a2540;border:1.5px solid #4ea4ff;color:#4ea4ff;border-radius:6px;padding:2px 6px;cursor:pointer;font:500 10px "Inter",system-ui,sans-serif;display:flex;align-items:center;gap:3px;box-shadow:0 0 8px rgba(78,164,255,.5),0 0 16px rgba(78,164,255,.2);transition:all .15s}' +
-    '.ul-release-btn:hover{background:#4ea4ff;color:#0a0d14;box-shadow:0 0 12px rgba(78,164,255,.8),0 0 24px rgba(78,164,255,.4)}' +
+    '.ul-release-btn{background:#2a0a0a;border:2px solid #ff3b3b;color:#ff5252;border-radius:6px;padding:3px 8px;cursor:pointer;font:600 10px "Inter",system-ui,sans-serif;display:flex;align-items:center;gap:3px;box-shadow:0 0 10px rgba(255,59,59,.7),0 0 25px rgba(255,59,59,.45),0 0 50px rgba(255,59,59,.2);transition:all .15s;animation:ul-release-pulse 1.5s ease-in-out infinite}' +
+    '@keyframes ul-release-pulse{0%,100%{box-shadow:0 0 10px rgba(255,59,59,.7),0 0 25px rgba(255,59,59,.45),0 0 50px rgba(255,59,59,.2)}50%{box-shadow:0 0 14px rgba(255,59,59,.9),0 0 35px rgba(255,59,59,.6),0 0 60px rgba(255,59,59,.3)}}' +
+    '.ul-release-btn:hover{background:#ff3b3b;color:#fff;box-shadow:0 0 16px rgba(255,59,59,1),0 0 40px rgba(255,59,59,.7),0 0 70px rgba(255,59,59,.35)}' +
     '.ul-release-btn[hidden]{display:none}' +
     '.ul-x{background:none;border:none;color:#7c8092;cursor:pointer;font-size:16px;line-height:1;padding:3px 5px;border-radius:5px}' +
     '.ul-x:hover{background:#23252e;color:#fff}' +
@@ -1357,6 +1358,7 @@
     panel.querySelectorAll('[data-mode]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === mode); });
     panel.classList.toggle('mode-ind', mode === 'individual');
     var ind = panel.querySelector('#ul-ind'); if (ind) ind.classList.toggle('disabled', mode !== 'individual');
+    var rb = panel.querySelector('#ul-release'); if (rb) rb.hidden = mode !== 'individual';
     panel.querySelectorAll('[data-lock]').forEach(function (b) { b.classList.toggle('on', !!locks[b.getAttribute('data-lock')]); });
     var ra = panel.querySelector('#ul-randasset'); if (ra) ra.style.display = S.bgImage ? 'block' : 'none';
     syncFillBtn();
@@ -1860,7 +1862,6 @@
     boxTo(el);
     pickBox.classList.add('locked');
     if (pickDot) pickDot.style.display = 'none';
-    var rb = panel.querySelector('#ul-release'); if (rb) rb.hidden = false;
     renderIndividual();
     var ind = panel.querySelector('#ul-ind');
     if (ind) ind.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1870,7 +1871,6 @@
     selectedEl = null;
     if (pickBox) pickBox.classList.remove('locked');
     if (mode === 'individual' && pickDot) pickDot.style.display = 'block';
-    var rb = panel.querySelector('#ul-release'); if (rb) rb.hidden = true;
     var body = panel.querySelector('#ul-ind-body');
     if (body) body.innerHTML = '<div class="pick-hint">Click another element in the app to edit it. The green box latches onto what your pointer finds.</div>' + moveTransformHTML(false);
   }
