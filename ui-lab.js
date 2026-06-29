@@ -46,7 +46,9 @@
     // NB: deliberately excludes scroll containers (e.g. .sidebar-scroll) since
     // overflow:visible there would break scrolling — the inset ring already
     // guarantees the glow is solid all the way around regardless of clipping.
-    glowClip: ['.pc-body', '.channel-list', '.menu-pop']
+    glowClip: ['.pc-body', '.channel-list', '.menu-pop'],
+    // host-app scroll containers — the scrollbar styling controls target these
+    scroll: ['#sidebar', '.sidebar-scroll', '#main']
   }, CFG.sel || {});
 
   /* curated open-source / free asset libraries (open in a new tab) */
@@ -128,6 +130,8 @@
     accent: '', accent2: '', sidebarW: 248,
     fillOn: false, fillColor: '#15161c', textColor: '',
     bgImage: '', bgFit: 'cover', bgOpacity: 1, bgScrim: 0, bgBlur: 0,
+    // scrollbar (off by default → emits nothing → browser default preserved)
+    scrollOn: false, scrollW: 11, scrollRadius: 6, scrollThumb: '', scrollTrack: '',
     // special effects — intensity only; >0 = on (slider hard-left = off)
     neonAmt: 0, chroma: 0, rainbowAmt: 0, glitchAmt: 0, crtAmt: 0, grainAmt: 0,
     sweepAmt: 0, pulseAmt: 0
@@ -389,6 +393,19 @@
     }
     if (!S.gradients)
       css += SEL.gradient.join(',') + '{background-image:none!important;background-color:var(--bg3)!important}';
+    /* ---- custom scrollbars (off by default; emits nothing at defaults) ---- */
+    if (S.scrollOn && SEL.scroll.length) {
+      var sw = Math.max(0, S.scrollW), thumb = S.scrollThumb || 'var(--border2,#2a2c34)', track = S.scrollTrack || 'transparent';
+      var sels = SEL.scroll.join(',');
+      // Chromium / WebKit
+      css += sels + '::-webkit-scrollbar{width:' + sw + 'px;height:' + sw + 'px}';
+      css += sels + '::-webkit-scrollbar-track{background:' + track + '}';
+      css += sels + '::-webkit-scrollbar-thumb{background:' + thumb + ';border-radius:' + Math.max(0, S.scrollRadius) + 'px;border:2px solid ' + (track === 'transparent' ? 'rgba(0,0,0,0)' : track) + '}';
+      css += sels + '::-webkit-scrollbar-corner{background:' + track + '}';
+      // Firefox / modern standard
+      var widthKw = sw === 0 ? 'none' : sw < 9 ? 'thin' : 'auto';
+      css += sels + '{scrollbar-width:' + widthKw + ';scrollbar-color:' + thumb + ' ' + (track === 'transparent' ? 'transparent' : track) + '}';
+    }
     if (S.bgImage) {
       css += '#app{position:relative;z-index:1}';
       css += SEL.bgSurfaces.join(',') + '{background-color:transparent!important;background-image:none!important}';
@@ -890,6 +907,16 @@
         '<div class="ul-row"><label>Load font</label><input class="ul-url" id="ul-font-name" type="text" placeholder="any Google font name…">' +
         '<button class="ul-mini" data-x="loadfont">Load</button></div>') +
 
+      // SCROLLBAR — custom width / radius / thumb + track color
+      sec('Scrollbar',
+        'Restyle the app\'s scrollbars (width, radius, colors).',
+        'Customizes scrollbars on the host app\'s scroll containers (sidebar, main, .sidebar-scroll). Off by default — flip the toggle to enable. Targets are configurable via UILAB_CONFIG.sel.scroll. Restored cleanly on Reset / Disable.',
+        toggleRow('scrollOn', 'Customize') +
+        slider('scrollW', 'Width', 0, 22, 1, 'px') +
+        slider('scrollRadius', 'Thumb radius', 0, 12, 1, 'px') +
+        color('scrollThumb', 'Thumb color') +
+        color('scrollTrack', 'Track color'), true) +
+
       // COLOR
       sec('Color',
         'Accent colors, a flat surface fill, and text color.',
@@ -1290,7 +1317,7 @@
     });
     panel.querySelectorAll('[data-c]').forEach(function (el) {
       var k = el.getAttribute('data-c');
-      el.value = S[k] || (k === 'textColor' ? '#cfd2dd' : k === 'fillColor' ? '#15161c' : BASE.accent);
+      el.value = S[k] || (k === 'textColor' ? '#cfd2dd' : k === 'fillColor' ? '#15161c' : k === 'scrollThumb' ? '#2a2c34' : k === 'scrollTrack' ? '#0e0f15' : BASE.accent);
     });
     panel.querySelectorAll('[data-anim]').forEach(function (el) {
       el.value = (S.animateAccentColors || [])[+el.getAttribute('data-anim')] || '#5b6bf8';
