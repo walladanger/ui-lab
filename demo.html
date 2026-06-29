@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UI Lab — demo</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#090a14; --bg1:#0c0d1a; --bg2:#0f1020; --bg3:#131428; --bg4:#181930;
+  --border:#1e2038; --border2:#252842;
+  --text1:#c8cae0; --text2:#8082a4; --text3:#4e5070;
+  --accent:#5b6bf8; --accent2:#4a5ae8; --accent-bg:rgba(91,107,248,0.12); --accent-border:rgba(91,107,248,0.3);
+  --panel:#0e1024; --panel-edge:#222746; --sidebar-w:248px;
+}
+html,body{height:100%;background:var(--bg0);color:var(--text1);font-family:'Inter',system-ui,sans-serif;font-size:12px}
+#app{display:flex;flex-direction:column;height:100vh}
+#header{display:flex;align-items:center;gap:10px;padding:0 14px;height:46px;background:var(--bg1);border-bottom:1px solid var(--border)}
+.header-logo{font-weight:600;color:var(--text1)}
+.view-btn-group{display:flex;background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:2px;gap:1px}
+.view-btn{background:none;border:none;color:var(--text2);cursor:pointer;font:inherit;padding:5px 12px;border-radius:5px}
+.view-btn.active{background:var(--accent);color:#fff;box-shadow:0 1px 4px rgba(91,107,248,0.4)}
+#body{display:flex;flex:1;overflow:hidden}
+#sidebar{width:var(--sidebar-w);background:var(--bg1);border-right:1px solid var(--border);overflow:auto}
+.sidebar-scroll{display:flex;flex-direction:column;gap:9px;padding:9px 8px}
+.panel-card{background:var(--panel);border:1px solid var(--panel-edge);border-radius:11px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.32)}
+.pc-head{display:flex;align-items:center;gap:8px;padding:9px 11px}
+.pc-ico{width:22px;height:22px;border-radius:7px;background:linear-gradient(180deg,#1d2440,#131830);border:1px solid var(--panel-edge);display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.pc-title{font-weight:600;flex:1}
+.pc-body{padding:2px 9px 10px;display:flex;flex-direction:column;gap:6px}
+.menu-item{padding:7px 10px;border-radius:6px;color:var(--text2);cursor:pointer}
+.menu-item:hover{background:var(--bg4);color:var(--text1)}
+.sidebar-search input{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text1);font:inherit;padding:7px 9px;border-radius:6px;outline:none}
+#main{flex:1;padding:20px;display:flex;flex-direction:column;gap:14px}
+.preset-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px}
+.preset-card.active{border-color:var(--accent-border);background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent-border),0 0 12px rgba(91,107,248,0.25)}
+.open-lab{background:var(--accent-bg);border:1px solid var(--accent-border);color:var(--accent);font:inherit;padding:9px 16px;border-radius:8px;cursor:pointer;align-self:flex-start}
+h2{font-size:14px;font-weight:600}
+p{color:var(--text2);line-height:1.5;max-width:560px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <span class="header-logo">UI Lab Demo</span>
+    <div class="view-btn-group">
+      <button class="view-btn active">Single</button>
+      <button class="view-btn">Split</button>
+      <button class="view-btn">Raw</button>
+    </div>
+  </div>
+  <div id="body">
+    <div id="sidebar"><div class="sidebar-scroll">
+      <div class="panel-card">
+        <div class="pc-head"><span class="pc-ico">▦</span><span class="pc-title">Views</span></div>
+        <div class="pc-body">
+          <div class="menu-item">Open file…</div>
+          <div class="menu-item">Browse folder…</div>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="pc-head"><span class="pc-ico">⚙</span><span class="pc-title">Channels</span></div>
+        <div class="pc-body">
+          <div class="sidebar-search"><input placeholder="Search channels…"></div>
+          <div class="preset-card active">RPM</div>
+          <div class="preset-card">Speed</div>
+          <div class="preset-card">Throttle</div>
+        </div>
+      </div>
+    </div></div>
+    <div id="main">
+      <h2>Standalone playground</h2>
+      <p>This page wires up the standard CSS variables and the class names the
+      UI Lab targets by default. Open the lab, try the presets, push the
+      sliders around. Press <b>Ctrl+Shift+L</b> to toggle it any time.</p>
+      <button class="open-lab" onclick="UILab.toggle()">Open UI Lab ▸</button>
+    </div>
+  </div>
+</div>
+<script src="ui-lab.js"></script>
+</body>
+</html>
