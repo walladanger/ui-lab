@@ -755,6 +755,20 @@
     '.ul-sec.ul-labsec input[type=range]{accent-color:#2bff88}' +
     '.ul-sec.ul-labsec .ul-num:focus{border-color:#2bff88}' +
     '.ul-sec.ul-labsec .ul-sw.on{background:#13a85a}' +
+    /* install dialog (editable snippet) */
+    '#uilab-install{position:fixed;inset:0;z-index:100005;display:none;align-items:center;justify-content:center;background:rgba(4,5,12,.65);backdrop-filter:blur(4px)}' +
+    '#uilab-install.show{display:flex}' +
+    '#uilab-install .box{width:min(560px,92vw);max-height:88vh;display:flex;flex-direction:column;background:#15161c;border:1px solid #3a3f52;border-radius:12px;box-shadow:0 16px 50px rgba(0,0,0,.7)}' +
+    '#uilab-install h3{font:600 12px/1 Inter,sans-serif;color:#eceef5;padding:13px 16px;border-bottom:1px solid #25272f;display:flex;align-items:center;gap:8px}' +
+    '#uilab-install h3 .x{margin-left:auto;background:none;border:none;color:#7c8092;cursor:pointer;font-size:18px;line-height:1;padding:0 4px;border-radius:4px}' +
+    '#uilab-install h3 .x:hover{background:#23252e;color:#fff}' +
+    '#uilab-install .sub{padding:8px 16px 0;color:#6f7384;font-size:11px;line-height:1.5}' +
+    '#uilab-install .sub b{color:#aeb3c2}' +
+    '#uilab-install textarea{flex:1;margin:10px 16px;background:#0e0f15;border:1px solid #2a2d36;color:#dfe2ec;font:11px/1.55 ui-monospace,Consolas,monospace;padding:10px 12px;border-radius:8px;outline:none;resize:vertical;min-height:160px;tab-size:2}' +
+    '#uilab-install textarea:focus{border-color:#3b4ad0}' +
+    '#uilab-install .row{display:flex;align-items:center;gap:6px;padding:8px 16px 14px;flex-wrap:wrap}' +
+    '#uilab-install .row .grow{flex:1}' +
+    '#uilab-install .preset-sel{background:#1d1f27;border:1px solid #313440;color:#dfe2ec;font:inherit;font-size:11px;padding:5px 8px;border-radius:6px;outline:none;cursor:pointer}' +
     '.uilab-inserted{box-sizing:border-box}';
 
   /* ---- control builders -------------------------------------------------- */
@@ -833,9 +847,9 @@
         '</div>' +
         '<div class="ul-note">Copy CSS → clipboard (the :root vars + override rules). Paste into your app\'s stylesheet to bake in the look.</div>' +
         '<div class="ul-row" style="margin-top:6px"><label>Add to a project</label>' +
-        '<button class="ul-mini" data-act="getsnippet">' + icon('content_paste', 14) + 'Snippet</button>' +
+        '<button class="ul-mini" data-act="getsnippet">' + icon('integration_instructions', 14) + 'Add to project…</button>' +
         '<button class="ul-mini" data-act="getfile">' + icon('download', 14) + 'ui-lab.js</button></div>' +
-        '<div class="ul-note">Drop <b>ui-lab.js</b> into any project and paste the &lt;script&gt; snippet near &lt;/body&gt;. Opens with <b>Ctrl+Shift+L</b>. Fully non-destructive — see README / INSTALL.md.</div>') +
+        '<div class="ul-note">Opens an editable install snippet — choose Basic / With UILAB_CONFIG / CDN / With a menu button, edit, then Copy or Save. See INSTALL.md for the full walkthrough.</div>') +
 
       // PRESETS
       sec('Presets',
@@ -1119,7 +1133,7 @@
         else if (act === 'reset') { pushHistory(); S = clone(BASE); blend = 1; selectedPreset = null; teardown(); apply(); toast('Reset to baseline'); }
         else if (act === 'disable') { teardown(); close(); toast('Lab disabled — app pristine'); }
         else if (act === 'copy') copyCSS();
-        else if (act === 'getsnippet') copySnippet();
+        else if (act === 'getsnippet') openInstallDialog();
         else if (act === 'getfile') downloadSelf();
         else if (act === 'resetlab') { L = clone(LAB_DEFAULTS); applyLab(); syncLabControls(); toast('UI Lab settings reset'); }
         else if (act === 'snap') { L.snapSize = parseInt(actEl.getAttribute('data-snap'), 10) || 8; L.snapEnabled = true; applyLab(); syncLabControls(); toast('Snap ' + L.snapSize + 'px'); }
@@ -1351,12 +1365,94 @@
       toast('Saved ui-lab-look.json');
     } catch (e) { toast('Save failed'); }
   }
-  /* ---- install into another project: one-line snippet + ui-lab.js download */
-  var SNIPPET_HTML = '<!-- UI Lab — drop-in non-destructive theme/effects editor. Press Ctrl+Shift+L to open. -->\n<script src="ui-lab.js"></script>';
-  function copySnippet() {
-    var done = function () { toast('Snippet copied — paste before </body>'); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(SNIPPET_HTML).then(done, function () { fallbackCopy(SNIPPET_HTML); done(); });
-    else { fallbackCopy(SNIPPET_HTML); done(); }
+  /* ---- install into another project: editable snippet dialog + js download */
+  var SNIPPETS = {
+    basic:
+      '<!-- UI Lab — drop-in non-destructive theme/effects editor. -->\n' +
+      '<!-- Open with Ctrl+Shift+L (or call UILab.toggle() from a button). -->\n' +
+      '<script src="ui-lab.js"></script>',
+    configured:
+      '<!-- UI Lab — configured for this project. -->\n' +
+      '<script>\n' +
+      '  window.UILAB_CONFIG = {\n' +
+      '    storageKey: \'uilab:myapp\',                 // localStorage key\n' +
+      '    sel: {\n' +
+      '      radiusLg: [\'.card\', \'.modal\', \'.popover\'],   // big containers\n' +
+      '      radiusSm: [\'.btn\', \'.input\', \'.chip\'],         // small controls\n' +
+      '      gradient: [\'.toolbar\', \'.fab\']                  // elements to flatten\n' +
+      '    }\n' +
+      '    // googleFonts: { Sans: [\'Inter\', \'Roboto\'] },\n' +
+      '    // icons: [\'home\', \'settings\', \'palette\']\n' +
+      '  };\n' +
+      '</script>\n' +
+      '<script src="ui-lab.js"></script>',
+    cdn:
+      '<!-- UI Lab — loaded from a CDN (no file to host). -->\n' +
+      '<script src="https://cdn.jsdelivr.net/gh/walladanger/ui-lab@master/ui-lab.js"></script>',
+    button:
+      '<!-- Optional: a menu button to open the lab (instead of the hotkey). -->\n' +
+      '<button onclick="UILab.toggle()">UI Lab</button>\n\n' +
+      '<!-- The install line below goes near </body>: -->\n' +
+      '<script src="ui-lab.js"></script>'
+  };
+
+  var installEl = null;
+  function openInstallDialog() {
+    if (!installEl) {
+      installEl = document.createElement('div'); installEl.id = 'uilab-install';
+      installEl.innerHTML =
+        '<div class="box">' +
+        '<h3>' + icon('integration_instructions', 16) + 'Add UI Lab to a project' +
+        '<button class="x" data-close>' + icon('close', 16) + '</button></h3>' +
+        '<div class="sub">' +
+        'Paste this <b>before <code>&lt;/body&gt;</code></b> in your project, drop <b>ui-lab.js</b> next to it, then press <b>' + L.hotkey + '</b>. ' +
+        'Edit the snippet below to taste — add a <code>UILAB_CONFIG</code>, custom selectors, or replace with the CDN URL.' +
+        '</div>' +
+        '<textarea spellcheck="false"></textarea>' +
+        '<div class="row">' +
+        '<select class="preset-sel" data-snippet-preset>' +
+        '<option value="basic">Basic (one line)</option>' +
+        '<option value="configured">With UILAB_CONFIG</option>' +
+        '<option value="cdn">From CDN</option>' +
+        '<option value="button">With a menu button</option>' +
+        '</select>' +
+        '<div class="grow"></div>' +
+        '<button class="ul-mini" data-snippet-copy>' + icon('content_copy', 14) + 'Copy</button>' +
+        '<button class="ul-mini" data-snippet-savehtml>' + icon('html', 14) + 'Save as install.html</button>' +
+        '<button class="ul-mini pri-act" data-snippet-savejs>' + icon('download', 14) + 'ui-lab.js</button>' +
+        '</div></div>';
+      document.body.appendChild(installEl);
+      var ta = installEl.querySelector('textarea');
+      var sel = installEl.querySelector('[data-snippet-preset]');
+      ta.value = SNIPPETS.basic;
+      sel.addEventListener('change', function () { ta.value = SNIPPETS[this.value] || ''; ta.focus(); });
+      installEl.addEventListener('click', function (e) {
+        if (e.target === installEl || e.target.closest('[data-close]')) { closeInstallDialog(); return; }
+        if (e.target.closest('[data-snippet-copy]')) { copyText(ta.value); toast('Snippet copied'); return; }
+        if (e.target.closest('[data-snippet-savehtml]')) { saveText(ta.value, 'install.html'); return; }
+        if (e.target.closest('[data-snippet-savejs]')) { downloadSelf(); return; }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && installEl.classList.contains('show')) closeInstallDialog();
+      });
+    }
+    installEl.classList.add('show');
+    setTimeout(function () { var ta = installEl.querySelector('textarea'); ta.focus(); ta.setSelectionRange(0, 0); }, 30);
+  }
+  function closeInstallDialog() { if (installEl) installEl.classList.remove('show'); }
+
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).catch(function () { fallbackCopy(t); });
+    else fallbackCopy(t);
+  }
+  function saveText(text, filename) {
+    try {
+      var blob = new Blob([text], { type: 'text/plain' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+      toast('Saved ' + filename);
+    } catch (e) { toast('Save failed'); }
   }
   function downloadSelf() {
     // grab the live script source via its <script src=...> URL (cheap + works file://)
